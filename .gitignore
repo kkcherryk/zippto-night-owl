@@ -1,0 +1,9 @@
+# rebuilt by `python build.py`
+zippto.duckdb
+zippto.duckdb.wal
+__pycache__/
+.pytest_cache/
+*.pyc
+# never commit secrets
+.streamlit/secrets.toml
+.env

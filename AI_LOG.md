@@ -1,0 +1,13 @@
+# AI log (M7)
+
+> Keep adding to this as you work. Date, what AI did, how you checked it, and the outcome. Rewrite in your own words.
+
+| Date | Task | What AI produced | How it was checked | Outcome |
+|---|---|---|---|---|
+| 21 Dec | First look at the data | Profiling: row counts, city spellings, two timestamp formats, refund rows, test orders | Re-ran counts in SQL (`99_checks`) | Kept |
+| 21 Dec | Estimate of night store cost per order | Said "≈4 orders per store-night" → ₹500+/order | Recomputed from cleaned data: ≈33 orders, ₹70/order | **AI was wrong**, corrected |
+| 21 Dec | City cleaning SQL | 13-value mapping | Integrity check "order city ≠ store city" returned 19,772 instead of 0 | **AI missed trailing spaces**, fixed with `trim()` |
+| 21 Dec | Refund attribution | Spotted refunds are stamped exactly 6 h after the order | Checked lag distribution: min = max = 6 h | Kept; refunds booked to the original hour |
+| 21 Dec | Margin SQL | Waterfall formula | Identity test over all delivered orders + one order by hand | Kept |
+| 21 Dec | Halo / IV estimate | Divided day-order effect by effect on night *conversion* | CI came out −106 to +82; conversion effect not significant → weak instrument | **AI was wrong**, switched to night *orders* |
+| 21 Dec | Dashboard, tests, report generator | Streamlit pages, pytest, template | All pages render in tests; report numbers generated from outputs | Kept |

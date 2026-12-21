@@ -1,0 +1,17 @@
+{
+  "_how_to_use": "Fill in each question's text from the brief, write sql/04_questions/qNN.sql, set 'answer' to a one-line answer (use {value} to insert the first cell of the query result), then run: python analysis/questions.py",
+  "questions": [
+    {"id": 1,  "question": "", "answer": "", "notes": ""},
+    {"id": 2,  "question": "", "answer": "", "notes": ""},
+    {"id": 3,  "question": "", "answer": "", "notes": ""},
+    {"id": 4,  "question": "", "answer": "", "notes": ""},
+    {"id": 5,  "question": "", "answer": "", "notes": ""},
+    {"id": 6,  "question": "", "answer": "", "notes": ""},
+    {"id": 7,  "question": "", "answer": "", "notes": ""},
+    {"id": 8,  "question": "", "answer": "", "notes": ""},
+    {"id": 9,  "question": "", "answer": "", "notes": ""},
+    {"id": 10, "question": "", "answer": "", "notes": ""},
+    {"id": 11, "question": "", "answer": "", "notes": ""},
+    {"id": 12, "question": "", "answer": "", "notes": ""}
+  ]
+}

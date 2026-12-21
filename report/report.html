@@ -1,0 +1,1059 @@
+<!DOCTYPE html><html><head><meta charset='utf-8'><title>Zippto Night Owl report</title><style>body{font-family:Segoe UI,Arial,sans-serif;max-width:980px;margin:32px auto;color:#111;line-height:1.5;font-size:13px}
+table{border-collapse:collapse;margin:10px 0;font-size:11.5px}th,td{border:1px solid #ccc;padding:4px 7px;text-align:left}
+th{background:#eef2ff}h1{color:#1e3a8a}h2{color:#1e3a8a;border-bottom:2px solid #1e3a8a;padding-top:6px}
+img{max-width:100%}code{background:#f3f4f6;padding:1px 4px}blockquote{border-left:4px solid #1e3a8a;margin:0;padding:4px 12px;background:#f8fafc}
+.memo{border:2px solid #1e3a8a;padding:4px 18px;page-break-after:always}@media print{h2{page-break-after:avoid}table{page-break-inside:avoid}}</style></head><body><h1>Zippto Night Owl: are late-night orders making or losing money?</h1>
+<p><strong>India AI Open · Round 2 · Data Analyst (Gen AI) · Build</strong>
+Data: 340,249 raw order rows, 3 Aug – 22 Nov 2026 (16 weeks). Night = 00:00–04:00 IST, launched 28 Sep in 4 cities.
+Live dashboard: <code>&lt;add link&gt;</code> · Repository: <code>&lt;add link&gt;</code> · Rebuild everything: <code>python build.py &amp;&amp; python analysis/run_all.py</code></p>
+<div class="memo">
+
+<h2>CFO memo</h2>
+<p><strong>To:</strong> CFO · <strong>Re:</strong> Should Zippto keep late-night delivery? · <strong>Data:</strong> 8 weeks since launch, 42,000 customers</p>
+<p><strong>Decision: don't scale night delivery and don't kill it everywhere. End free delivery now, close nights in Gurugram
+and Hyderabad, and keep Bengaluru and Mumbai at a ₹25 fee for one more 8-week test.</strong></p>
+<p><strong>Evidence</strong></p>
+<ol>
+<li><strong>Night orders lose money once the night store is paid for.</strong> A night order earns ₹45.87 before the
+   ₹2,300-a-night store cost and −₹24.36 after it (a day order earns ₹94.88). Night delivery lost
+   <strong>−₹7.15 lakh</strong> in 8 weeks (≈ −₹46.47 lakh a year). A store needs about <strong>39 orders a night</strong> to break even at
+   a ₹25 fee. Bengaluru (45) and Mumbai (40) are close; Gurugram (23) and Hyderabad (23) are
+   nowhere near, and account for <strong>−₹5.57 lakh</strong> of the loss.</li>
+<li><strong>Free delivery loses money and its effect is fading.</strong> In the randomised test it raised night orders per customer
+   by +14.9%, but it did <strong>not</strong> create new night customers (+0.35 points, p = 0.377). The lift fell from
+   +37% in week 1 to 0% in week 8. Net effect: <strong>−₹7.75 contribution per customer</strong> over 8 weeks (95% CI −₹13.93 to
+   −₹1.57, p = 0.014), about <strong>−₹1.64 lakh</strong> across the free-delivery half.</li>
+<li><strong>There's no sign yet of the "habit" Growth expects.</strong> Customers pushed into more night orders did not order more in
+   the day: +0.033 day orders per customer (95% CI -0.009 to +0.082, p = 0.112). Day volume per week
+   was flat before and after launch (17,907 vs 18,048).</li>
+</ol>
+<p><strong>What it's worth:</strong> Bengaluru + Mumbai with a ₹25 fee for everyone is about break-even (₹0.16 lakh per 8 weeks). Closing at
+2 AM instead of 4 AM could make it <strong>₹2.35 lakh</strong>, but only if the ₹2,300 store cost scales with hours open; if it's a
+fixed nightly cost, closing early makes things worse (−₹2.80 lakh).</p>
+<p><strong>Risks / what would change my mind</strong>
+- 8 weeks is short for habits. A 12-week city holdout would measure long-run day spillover properly.
+- The store-cost structure (hourly vs fixed) decides the closing-hour call. Needs confirming with Finance.
+- Closing two cities may cost some brand goodwill. Our data can't measure that.</p>
+<p><strong>Next step:</strong> switch off free delivery and Gurugram/Hyderabad nights from 1 Jan; review Bengaluru/Mumbai store-nights
+weekly against the break-even line of 39 orders.</p>
+</div>
+
+<hr />
+<h2>1. Data quality (M1)</h2>
+<p>All counts below are computed by <code>sql/99_checks/01_dq_issue_log.sql</code>; nothing was typed by hand.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th style="text-align: left;">Issue</th>
+<th style="text-align: right;">Rows affected</th>
+<th style="text-align: left;">Fix</th>
+<th style="text-align: right;">Rows before</th>
+<th style="text-align: right;">Rows after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">Test orders (customer C_TEST_QA, is_test = True)</td>
+<td style="text-align: right;">917</td>
+<td style="text-align: left;">Removed: not real customers, not in customers table</td>
+<td style="text-align: right;">340,249</td>
+<td style="text-align: right;">339,332</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">City written 13 ways (Bombay, BLR, Gurgaon, Hyd, lower case, trailing spaces)</td>
+<td style="text-align: right;">102,084</td>
+<td style="text-align: left;">Trimmed spaces and mapped to canonical cities (ref_city_map); 13 spellings -&gt; 4 cities</td>
+<td style="text-align: right;">339,332</td>
+<td style="text-align: right;">339,332</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">Mixed time zones: legacy_pos timestamps are UTC (...Z), app is IST</td>
+<td style="text-align: right;">101,970</td>
+<td style="text-align: left;">Converted legacy_pos to IST (+5h30). Without this, 28,355 orders would be called night instead of 30,596 (16,043 orders switch between night and day)</td>
+<td style="text-align: right;">339,332</td>
+<td style="text-align: right;">339,332</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">Duplicate order rows (same order_id twice)</td>
+<td style="text-align: right;">3,685</td>
+<td style="text-align: left;">Kept one row per order_id (app copy preferred). 1,127 were exact copies; the rest differed only in city spelling / time zone and are identical after steps 2-3</td>
+<td style="text-align: right;">339,332</td>
+<td style="text-align: right;">335,647</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">Refunds stored as separate negative rows (<order_id>-R), stamped 6 h after the order</td>
+<td style="text-align: right;">10,005</td>
+<td style="text-align: left;">Moved to a refund table and netted off the original order (Rs 3,374,553 total). Booked at their own time, all 10,005 would land in a different hour band</td>
+<td style="text-align: right;">335,647</td>
+<td style="text-align: right;">325,642</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">Cancelled orders carry GMV but were never delivered</td>
+<td style="text-align: right;">8,661</td>
+<td style="text-align: left;">Excluded from revenue and margin; kept for funnel / cancellation rate</td>
+<td style="text-align: right;">325,642</td>
+<td style="text-align: right;">316,981</td>
+</tr>
+</tbody>
+</table>
+<p><strong>From 340,249 raw rows to 325,642 real orders, of which 316,981 were delivered and used for margin.</strong></p>
+<p>Decisions worth explaining:
+- <strong>Fix order matters.</strong> Duplicate pairs differ only in city spelling or time zone, so cities and time zones are fixed
+  first. Otherwise the two copies look different and both survive.
+- <strong>Time zones.</strong> <code>legacy_pos</code> writes UTC with a <code>Z</code>; the app writes IST. The midnight window is defined in IST, so this
+  decides which orders count as night.
+- <strong>Refunds go to the original order.</strong> Every refund row is stamped exactly 6 hours after its order. Booking it at the
+  refund time would move a 1 AM order's refund to 7 AM, making night look better than it is.
+- <strong>Cancelled orders</strong> carry GMV but were never delivered: excluded from revenue and margin.
+- <strong>City values with trailing spaces</strong> (<code>"bengaluru "</code>) were a hidden extra issue, caught because an integrity check showed
+  orders whose city didn't match their store.</p>
+<p>Integrity checks after cleaning (all should be 0):</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Check</th>
+<th style="text-align: right;">Rows found</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Orders whose customer is not in customers</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Orders whose store is not in stores</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Order city differs from its store city (after cleaning)</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Night orders at stores that are not night-enabled</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Night orders before launch (28 Sep)</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Refund rows with no matching original order</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Duplicate pairs that still differ after cleaning (amounts / time / status)</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Delivered orders missing delivered_minutes</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: left;">Experiment users not in customers</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Unit economics (M2)</h2>
+<p>Contribution margin per delivered order, from the cost sheet:</p>
+<pre><code>GMV − discount − refund                = net goods value
+× 22% gross margin on goods            = goods margin
++ delivery fee                         = net revenue
+− rider cost (₹58 at 00–04, ₹42 at 04–06 and 22–24, ₹34 otherwise)
+− packaging ₹7                         = margin before store cost
+− night store cost (₹2,300 per night-enabled store per night ÷ that night's delivered orders)
+                                       = contribution margin
+</code></pre>
+<p><img alt="Margin waterfall" src="charts/margin_waterfall.png" /></p>
+<p><strong>By hour band (post-launch, all cities):</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Hour band</th>
+<th style="text-align: right;">Orders</th>
+<th style="text-align: right;">AOV ₹</th>
+<th style="text-align: right;">Net revenue ₹</th>
+<th style="text-align: right;">Rider ₹</th>
+<th style="text-align: right;">Night store ₹</th>
+<th style="text-align: right;">Margin / order ₹</th>
+<th style="text-align: right;">Total margin ₹</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1 Night (00-04)</td>
+<td style="text-align: right;">29,343</td>
+<td style="text-align: right;">475.08</td>
+<td style="text-align: right;">110.87</td>
+<td style="text-align: right;">58</td>
+<td style="text-align: right;">70.23</td>
+<td style="text-align: right;">-24.36</td>
+<td style="text-align: right;">-714,893</td>
+</tr>
+<tr>
+<td style="text-align: left;">2 Morning (04-11)</td>
+<td style="text-align: right;">21,782</td>
+<td style="text-align: right;">573.79</td>
+<td style="text-align: right;">136.25</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">95.25</td>
+<td style="text-align: right;">2,074,696</td>
+</tr>
+<tr>
+<td style="text-align: left;">3 Afternoon (11-17)</td>
+<td style="text-align: right;">48,198</td>
+<td style="text-align: right;">578.18</td>
+<td style="text-align: right;">137.34</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">96.34</td>
+<td style="text-align: right;">4,643,257</td>
+</tr>
+<tr>
+<td style="text-align: left;">4 Evening (17-22)</td>
+<td style="text-align: right;">59,747</td>
+<td style="text-align: right;">573.48</td>
+<td style="text-align: right;">136.34</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">95.34</td>
+<td style="text-align: right;">5,696,427</td>
+</tr>
+<tr>
+<td style="text-align: left;">5 Late (22-24)</td>
+<td style="text-align: right;">14,656</td>
+<td style="text-align: right;">575.48</td>
+<td style="text-align: right;">136.68</td>
+<td style="text-align: right;">42</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">87.68</td>
+<td style="text-align: right;">1,285,102</td>
+</tr>
+<tr>
+<td style="text-align: left;">All hours</td>
+<td style="text-align: right;">173,726</td>
+<td style="text-align: right;">558.37</td>
+<td style="text-align: right;">132.33</td>
+<td style="text-align: right;">38.73</td>
+<td style="text-align: right;">11.86</td>
+<td style="text-align: right;">74.74</td>
+<td style="text-align: right;">12,984,589</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Night, by city:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">City</th>
+<th style="text-align: right;">Night orders</th>
+<th style="text-align: right;">Margin before store ₹</th>
+<th style="text-align: right;">Store cost / order ₹</th>
+<th style="text-align: right;">Margin / order ₹</th>
+<th style="text-align: right;">Orders / store-night</th>
+<th style="text-align: right;">Break-even orders</th>
+<th style="text-align: right;">Night profit, 8 wk ₹</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Bengaluru</td>
+<td style="text-align: right;">10070</td>
+<td style="text-align: right;">46.5</td>
+<td style="text-align: right;">51.2</td>
+<td style="text-align: right;">-4.7</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">49.5</td>
+<td style="text-align: right;">-47,253</td>
+</tr>
+<tr>
+<td style="text-align: left;">Mumbai</td>
+<td style="text-align: right;">8973</td>
+<td style="text-align: right;">45.1</td>
+<td style="text-align: right;">57.4</td>
+<td style="text-align: right;">-12.3</td>
+<td style="text-align: right;">40.1</td>
+<td style="text-align: right;">51</td>
+<td style="text-align: right;">-110,718</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hyderabad</td>
+<td style="text-align: right;">5061</td>
+<td style="text-align: right;">47.1</td>
+<td style="text-align: right;">101.8</td>
+<td style="text-align: right;">-54.7</td>
+<td style="text-align: right;">22.6</td>
+<td style="text-align: right;">48.8</td>
+<td style="text-align: right;">-276,700</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gurugram</td>
+<td style="text-align: right;">5239</td>
+<td style="text-align: right;">44.8</td>
+<td style="text-align: right;">98.3</td>
+<td style="text-align: right;">-53.5</td>
+<td style="text-align: right;">23.4</td>
+<td style="text-align: right;">51.3</td>
+<td style="text-align: right;">-280,222</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Night, by experiment group:</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Group</th>
+<th style="text-align: right;">Night orders</th>
+<th style="text-align: right;">AOV ₹</th>
+<th style="text-align: right;">Net revenue ₹</th>
+<th style="text-align: right;">Margin before store ₹</th>
+<th style="text-align: right;">Store cost ₹</th>
+<th style="text-align: right;">Margin / order ₹</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">control</td>
+<td style="text-align: right;">13589</td>
+<td style="text-align: right;">474.54</td>
+<td style="text-align: right;">124.13</td>
+<td style="text-align: right;">59.13</td>
+<td style="text-align: right;">70.3</td>
+<td style="text-align: right;">-11.17</td>
+</tr>
+<tr>
+<td style="text-align: left;">free_delivery</td>
+<td style="text-align: right;">15754</td>
+<td style="text-align: right;">475.54</td>
+<td style="text-align: right;">99.43</td>
+<td style="text-align: right;">34.43</td>
+<td style="text-align: right;">70.17</td>
+<td style="text-align: right;">-35.74</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Are night orders margin-positive? No.</strong> Night orders earn ₹45.87 before the store cost, roughly half a day order,
+because baskets are smaller (₹475 vs ₹575) and riders cost ₹58 instead of ₹34. The night store then costs
+₹70.23 per order at today's volume of 32.7 orders per store-night.</p>
+<ul>
+<li>Break-even is ₹2,300 ÷ margin before store cost: <strong>39 orders per store-night at the ₹25 fee</strong> (₹59.13 per order),
+  and <strong>67</strong> with free delivery (₹34.43 per order).</li>
+<li>Within the night, demand falls fast: 13.7 orders per store in the 00:00 hour vs 3.3 in the 03:00 hour.</li>
+</ul>
+<p><strong>Closing-hour scenarios (all cities, current pricing):</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Night window</th>
+<th style="text-align: left;">Store cost basis</th>
+<th style="text-align: right;">Orders, 8 wk</th>
+<th style="text-align: left;">Night profit, 8 wk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">00:00-01:00</td>
+<td style="text-align: left;">store cost pro-rata to hours</td>
+<td style="text-align: right;">12,281</td>
+<td style="text-align: left;">₹0.49 lakh</td>
+</tr>
+<tr>
+<td style="text-align: left;">00:00-01:00</td>
+<td style="text-align: left;">store cost fixed per night</td>
+<td style="text-align: right;">12,281</td>
+<td style="text-align: left;">−₹14.97 lakh</td>
+</tr>
+<tr>
+<td style="text-align: left;">00:00-02:00</td>
+<td style="text-align: left;">store cost pro-rata to hours</td>
+<td style="text-align: right;">21,077</td>
+<td style="text-align: left;">−₹0.65 lakh</td>
+</tr>
+<tr>
+<td style="text-align: left;">00:00-02:00</td>
+<td style="text-align: left;">store cost fixed per night</td>
+<td style="text-align: right;">21,077</td>
+<td style="text-align: left;">−₹10.95 lakh</td>
+</tr>
+<tr>
+<td style="text-align: left;">00:00-03:00</td>
+<td style="text-align: left;">store cost pro-rata to hours</td>
+<td style="text-align: right;">26,380</td>
+<td style="text-align: left;">−₹3.35 lakh</td>
+</tr>
+<tr>
+<td style="text-align: left;">00:00-03:00</td>
+<td style="text-align: left;">store cost fixed per night</td>
+<td style="text-align: right;">26,380</td>
+<td style="text-align: left;">−₹8.51 lakh</td>
+</tr>
+<tr>
+<td style="text-align: left;">00:00-04:00</td>
+<td style="text-align: left;">store cost pro-rata to hours</td>
+<td style="text-align: right;">29,343</td>
+<td style="text-align: left;">−₹7.15 lakh</td>
+</tr>
+<tr>
+<td style="text-align: left;">00:00-04:00</td>
+<td style="text-align: left;">store cost fixed per night</td>
+<td style="text-align: right;">29,343</td>
+<td style="text-align: left;">−₹7.15 lakh</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Redesign: Bengaluru and Mumbai only, ₹25 fee for everyone</strong> (volume from the control group, scaled to all customers):</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Close at</th>
+<th style="text-align: left;">Store cost</th>
+<th style="text-align: right;">Orders / store-night</th>
+<th style="text-align: left;">Night profit, 8 wk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">02:00</td>
+<td style="text-align: left;">pro-rata</td>
+<td style="text-align: right;">28.6</td>
+<td style="text-align: left;">₹2.35 lakh</td>
+</tr>
+<tr>
+<td style="text-align: left;">02:00</td>
+<td style="text-align: left;">fixed</td>
+<td style="text-align: right;">28.6</td>
+<td style="text-align: left;">−₹2.80 lakh</td>
+</tr>
+<tr>
+<td style="text-align: left;">03:00</td>
+<td style="text-align: left;">pro-rata</td>
+<td style="text-align: right;">35.7</td>
+<td style="text-align: left;">₹1.67 lakh</td>
+</tr>
+<tr>
+<td style="text-align: left;">03:00</td>
+<td style="text-align: left;">fixed</td>
+<td style="text-align: right;">35.7</td>
+<td style="text-align: left;">−₹0.91 lakh</td>
+</tr>
+<tr>
+<td style="text-align: left;">04:00</td>
+<td style="text-align: left;">pro-rata</td>
+<td style="text-align: right;">39.7</td>
+<td style="text-align: left;">₹0.16 lakh</td>
+</tr>
+<tr>
+<td style="text-align: left;">04:00</td>
+<td style="text-align: left;">fixed</td>
+<td style="text-align: right;">39.7</td>
+<td style="text-align: left;">₹0.16 lakh</td>
+</tr>
+</tbody>
+</table>
+<h2>3. The 12 business questions (M3)</h2>
+<p>0 of 12 questions answered. Full results for each are in <code>outputs/questions/</code>.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Answer</th>
+<th>Query</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><em>(question pending)</em></td>
+<td><em>pending</em></td>
+<td><code>sql/04_questions/q01.sql</code></td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td><em>(question pending)</em></td>
+<td><em>pending</em></td>
+<td><code>sql/04_questions/q02.sql</code></td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td><em>(question pending)</em></td>
+<td><em>pending</em></td>
+<td><code>sql/04_questions/q03.sql</code></td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
+<td><em>(question pending)</em></td>
+<td><em>pending</em></td>
+<td><code>sql/04_questions/q04.sql</code></td>
+<td></td>
+</tr>
+<tr>
+<td>5</td>
+<td><em>(question pending)</em></td>
+<td><em>pending</em></td>
+<td><code>sql/04_questions/q05.sql</code></td>
+<td></td>
+</tr>
+<tr>
+<td>6</td>
+<td><em>(question pending)</em></td>
+<td><em>pending</em></td>
+<td><code>sql/04_questions/q06.sql</code></td>
+<td></td>
+</tr>
+<tr>
+<td>7</td>
+<td><em>(question pending)</em></td>
+<td><em>pending</em></td>
+<td><code>sql/04_questions/q07.sql</code></td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
+<td><em>(question pending)</em></td>
+<td><em>pending</em></td>
+<td><code>sql/04_questions/q08.sql</code></td>
+<td></td>
+</tr>
+<tr>
+<td>9</td>
+<td><em>(question pending)</em></td>
+<td><em>pending</em></td>
+<td><code>sql/04_questions/q09.sql</code></td>
+<td></td>
+</tr>
+<tr>
+<td>10</td>
+<td><em>(question pending)</em></td>
+<td><em>pending</em></td>
+<td><code>sql/04_questions/q10.sql</code></td>
+<td></td>
+</tr>
+<tr>
+<td>11</td>
+<td><em>(question pending)</em></td>
+<td><em>pending</em></td>
+<td><code>sql/04_questions/q11.sql</code></td>
+<td></td>
+</tr>
+<tr>
+<td>12</td>
+<td><em>(question pending)</em></td>
+<td><em>pending</em></td>
+<td><code>sql/04_questions/q12.sql</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2>4. Experiment readout: free delivery vs control (M4)</h2>
+<p><strong>Design.</strong> Customers were randomised on 28 Sep (free delivery 21,098, control 20,902). Free-delivery customers pay ₹0 at
+night; control pays ₹25; everyone pays ₹15 in the day. Analysis is intent-to-treat over the 8 post-launch weeks, with
+every assigned customer included (customers who never ordered count as zero). The primary metric, chosen before looking
+at results, is <strong>total contribution per customer before store cost</strong>. Store cost is excluded because it is fixed per
+store-night and doesn't change with group.</p>
+<p><strong>4.1 Is the randomisation sound?</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Check</th>
+<th style="text-align: right;">Control</th>
+<th style="text-align: right;">Free delivery</th>
+<th style="text-align: right;">p</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Pre-period orders per user</td>
+<td style="text-align: right;">3.41</td>
+<td style="text-align: right;">3.41</td>
+<td style="text-align: right;">0.826</td>
+</tr>
+<tr>
+<td style="text-align: left;">Pre-period GMV per user</td>
+<td style="text-align: right;">1972.91</td>
+<td style="text-align: right;">1961.78</td>
+<td style="text-align: right;">0.534</td>
+</tr>
+<tr>
+<td style="text-align: left;">Pre-period contribution per user</td>
+<td style="text-align: right;">325.97</td>
+<td style="text-align: right;">323.37</td>
+<td style="text-align: right;">0.393</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tenure at launch (days)</td>
+<td style="text-align: right;">256.57</td>
+<td style="text-align: right;">253.62</td>
+<td style="text-align: right;">0.009</td>
+</tr>
+<tr>
+<td style="text-align: left;">City mix (chi-square)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.492</td>
+</tr>
+<tr>
+<td style="text-align: left;">Sample ratio 21098 vs 20902 (chi-square vs 50/50)</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.339</td>
+</tr>
+</tbody>
+</table>
+<p>The split matches 50/50 (p = 0.339), cities are balanced (p = 0.492), and pre-launch behaviour is the same
+(pre-period orders p = 0.826). Tenure differs by about 3 days. That's tiny and one of six checks, so likely chance,
+and CUPED adjusts for pre-launch behaviour anyway. Compliance: 100% of free-delivery night orders were charged ₹0.</p>
+<p><strong>4.2 Effects</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Metric</th>
+<th style="text-align: right;">Control</th>
+<th style="text-align: right;">Free delivery</th>
+<th style="text-align: right;">Difference</th>
+<th style="text-align: left;">Lift</th>
+<th style="text-align: left;">95% CI</th>
+<th style="text-align: left;">p</th>
+<th style="text-align: left;">CUPED 95% CI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Night conversion (share of users with &gt;=1 night order)</td>
+<td style="text-align: right;">0.212</td>
+<td style="text-align: right;">0.215</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: left;">+1.7%</td>
+<td style="text-align: left;">-0.004 to +0.011</td>
+<td style="text-align: left;">0.377</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">Night orders per user</td>
+<td style="text-align: right;">0.65</td>
+<td style="text-align: right;">0.747</td>
+<td style="text-align: right;">0.097</td>
+<td style="text-align: left;">+14.9%</td>
+<td style="text-align: left;">+0.067 to +0.126</td>
+<td style="text-align: left;">&lt;0.001</td>
+<td style="text-align: left;">+0.067 to +0.126</td>
+</tr>
+<tr>
+<td style="text-align: left;">Day orders per user</td>
+<td style="text-align: right;">3.421</td>
+<td style="text-align: right;">3.454</td>
+<td style="text-align: right;">0.033</td>
+<td style="text-align: left;">+1.0%</td>
+<td style="text-align: left;">-0.026 to +0.091</td>
+<td style="text-align: left;">0.275</td>
+<td style="text-align: left;">-0.009 to +0.082</td>
+</tr>
+<tr>
+<td style="text-align: left;">All orders per user</td>
+<td style="text-align: right;">4.071</td>
+<td style="text-align: right;">4.201</td>
+<td style="text-align: right;">0.129</td>
+<td style="text-align: left;">+3.2%</td>
+<td style="text-align: left;">+0.064 to +0.195</td>
+<td style="text-align: left;">&lt;0.001</td>
+<td style="text-align: left;">+0.079 to +0.187</td>
+</tr>
+<tr>
+<td style="text-align: left;">GMV per user (Rs)</td>
+<td style="text-align: right;">2272.46</td>
+<td style="text-align: right;">2346.43</td>
+<td style="text-align: right;">73.967</td>
+<td style="text-align: left;">+3.3%</td>
+<td style="text-align: left;">+35.986 to +111.948</td>
+<td style="text-align: left;">&lt;0.001</td>
+<td style="text-align: left;">+48.558 to +112.432</td>
+</tr>
+<tr>
+<td style="text-align: left;">Night contribution per user, before store cost (Rs)</td>
+<td style="text-align: right;">38.442</td>
+<td style="text-align: right;">25.708</td>
+<td style="text-align: right;">-12.734</td>
+<td style="text-align: left;">-33.1%</td>
+<td style="text-align: left;">-14.347 to -11.121</td>
+<td style="text-align: left;">&lt;0.001</td>
+<td style="text-align: left;">-14.342 to -11.116</td>
+</tr>
+<tr>
+<td style="text-align: left;">Day contribution per user (Rs)</td>
+<td style="text-align: right;">323.676</td>
+<td style="text-align: right;">328.657</td>
+<td style="text-align: right;">4.981</td>
+<td style="text-align: left;">+1.5%</td>
+<td style="text-align: left;">-0.987 to +10.950</td>
+<td style="text-align: left;">0.102</td>
+<td style="text-align: left;">+1.409 to +11.400</td>
+</tr>
+<tr>
+<td style="text-align: left;">Total contribution per user, before store cost (Rs) <strong>(primary)</strong></td>
+<td style="text-align: right;">362.118</td>
+<td style="text-align: right;">354.365</td>
+<td style="text-align: right;">-7.753</td>
+<td style="text-align: left;">-2.1%</td>
+<td style="text-align: left;">-13.934 to -1.571</td>
+<td style="text-align: left;">0.014</td>
+<td style="text-align: left;">-11.566 to -1.084</td>
+</tr>
+<tr>
+<td style="text-align: left;">Night AOV (Rs, per order)</td>
+<td style="text-align: right;">474.543</td>
+<td style="text-align: right;">475.536</td>
+<td style="text-align: right;">0.993</td>
+<td style="text-align: left;">+0.2%</td>
+<td style="text-align: left;">-4.189 to +6.175</td>
+<td style="text-align: left;">0.707</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">Guardrail: night on-time %</td>
+<td style="text-align: right;">0.803</td>
+<td style="text-align: right;">0.804</td>
+<td style="text-align: right;">0.001</td>
+<td style="text-align: left;">+0.1%</td>
+<td style="text-align: left;">-0.008 to +0.010</td>
+<td style="text-align: left;">0.822</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">Guardrail: night refund rate</td>
+<td style="text-align: right;">0.046</td>
+<td style="text-align: right;">0.047</td>
+<td style="text-align: right;">0.001</td>
+<td style="text-align: left;">+2.8%</td>
+<td style="text-align: left;">-0.004 to +0.006</td>
+<td style="text-align: left;">0.599</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">Guardrail: night cancellation rate</td>
+<td style="text-align: right;">0.039</td>
+<td style="text-align: right;">0.042</td>
+<td style="text-align: right;">0.003</td>
+<td style="text-align: left;">+7.8%</td>
+<td style="text-align: left;">-0.001 to +0.008</td>
+<td style="text-align: left;">0.178</td>
+<td style="text-align: left;"></td>
+</tr>
+</tbody>
+</table>
+<p>Methods: Welch t-test with 95% CI for means; two-proportion z-test for rates; 1,000-sample bootstrap CIs agree (see
+<code>outputs/experiment_effects.csv</code>). <strong>CUPED</strong> uses each customer's pre-launch value to cut noise (up to ~40% variance
+reduction on day metrics; none on night metrics, because nobody had night orders before launch). The minimum detectable
+effect on the primary metric is about ₹8.83 per customer.</p>
+<p><strong>Reading it:</strong>
+- Free delivery made existing night customers order more often (+14.9%, p &lt;0.001). It did not bring in new
+  night customers (conversion +0.35 points, p = 0.377).
+- Basket size, on-time %, refunds and cancellations didn't change.
+- Each extra order gave away ₹25 of fee, so night contribution per customer fell, and total contribution fell by
+  <strong>−₹7.75 per customer</strong> (CI −₹13.93 to −₹1.57). That's <strong>−₹1.64 lakh over 8 weeks</strong> (≈ −₹10.63 lakh a year).</p>
+<p><strong>4.3 Novelty effect</strong></p>
+<p><img alt="Weekly effect" src="charts/experiment_weekly.png" /></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Week</th>
+<th style="text-align: right;">Control</th>
+<th style="text-align: right;">Free delivery</th>
+<th style="text-align: left;">Lift</th>
+<th style="text-align: left;">p</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0.0794</td>
+<td style="text-align: right;">0.1084</td>
+<td style="text-align: left;">+37%</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0.0789</td>
+<td style="text-align: right;">0.1003</td>
+<td style="text-align: left;">+27%</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0.0851</td>
+<td style="text-align: right;">0.0954</td>
+<td style="text-align: left;">+12%</td>
+<td style="text-align: left;">0.002</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0.079</td>
+<td style="text-align: right;">0.0904</td>
+<td style="text-align: left;">+14%</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0.0801</td>
+<td style="text-align: right;">0.0883</td>
+<td style="text-align: left;">+10%</td>
+<td style="text-align: left;">0.011</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0.0815</td>
+<td style="text-align: right;">0.0917</td>
+<td style="text-align: left;">+13%</td>
+<td style="text-align: left;">0.002</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0.0819</td>
+<td style="text-align: right;">0.088</td>
+<td style="text-align: left;">+7%</td>
+<td style="text-align: left;">0.062</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">0.0843</td>
+<td style="text-align: right;">0.0842</td>
+<td style="text-align: left;">0%</td>
+<td style="text-align: left;">0.994</td>
+</tr>
+</tbody>
+</table>
+<p>The lift falls by about -4.3 percentage points a week (p = 0.002). Per customer, the extra night orders went from
+0.050 in weeks 1–2 to 0.006 in weeks 7–8 (difference p &lt;0.001). By week 8 the effect is gone. The 8-week
+average therefore <strong>overstates</strong> the long-run benefit.</p>
+<p><strong>4.4 By city and tenure</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Segment</th>
+<th style="text-align: left;">Metric</th>
+<th style="text-align: right;">Difference</th>
+<th style="text-align: left;">95% CI</th>
+<th style="text-align: left;">p</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Bengaluru</td>
+<td style="text-align: left;">Night orders per user</td>
+<td style="text-align: right;">0.071</td>
+<td style="text-align: left;">+0.021 to +0.122</td>
+<td style="text-align: left;">0.006</td>
+</tr>
+<tr>
+<td style="text-align: left;">Bengaluru</td>
+<td style="text-align: left;">Total contribution per user (Rs)</td>
+<td style="text-align: right;">1.349</td>
+<td style="text-align: left;">-9.084 to +11.782</td>
+<td style="text-align: left;">0.800</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gurugram</td>
+<td style="text-align: left;">Night orders per user</td>
+<td style="text-align: right;">0.137</td>
+<td style="text-align: left;">+0.067 to +0.208</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr>
+<td style="text-align: left;">Gurugram</td>
+<td style="text-align: left;">Total contribution per user (Rs)</td>
+<td style="text-align: right;">-5.516</td>
+<td style="text-align: left;">-19.995 to +8.962</td>
+<td style="text-align: left;">0.455</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hyderabad</td>
+<td style="text-align: left;">Night orders per user</td>
+<td style="text-align: right;">0.068</td>
+<td style="text-align: left;">-0.002 to +0.137</td>
+<td style="text-align: left;">0.056</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hyderabad</td>
+<td style="text-align: left;">Total contribution per user (Rs)</td>
+<td style="text-align: right;">-23.338</td>
+<td style="text-align: left;">-37.943 to -8.732</td>
+<td style="text-align: left;">0.002</td>
+</tr>
+<tr>
+<td style="text-align: left;">Mumbai</td>
+<td style="text-align: left;">Night orders per user</td>
+<td style="text-align: right;">0.118</td>
+<td style="text-align: left;">+0.064 to +0.172</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+<tr>
+<td style="text-align: left;">Mumbai</td>
+<td style="text-align: left;">Total contribution per user (Rs)</td>
+<td style="text-align: right;">-10.274</td>
+<td style="text-align: left;">-21.783 to +1.234</td>
+<td style="text-align: left;">0.080</td>
+</tr>
+<tr>
+<td style="text-align: left;">New (&lt;90 days tenure)</td>
+<td style="text-align: left;">Night orders per user</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: left;">-0.095 to +0.102</td>
+<td style="text-align: left;">0.943</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tenured (&gt;=90 days)</td>
+<td style="text-align: left;">Night orders per user</td>
+<td style="text-align: right;">0.105</td>
+<td style="text-align: left;">+0.074 to +0.137</td>
+<td style="text-align: left;">&lt;0.001</td>
+</tr>
+</tbody>
+</table>
+<p>Every city shows more night orders. The margin damage is largest in Hyderabad. Newer customers (under 90 days) didn't
+respond at all.</p>
+<p><strong>4.5 Could this result be wrong?</strong>
+- <strong>Novelty in reverse.</strong> If the habit takes longer than 8 weeks to form, a longer test could look better. We can't rule
+  this out; the trend in 4.3 points the other way.
+- <strong>Spillover.</strong> Treatment and control customers share riders and stores. If free-delivery orders slowed control
+  deliveries, control looks worse. On-time % is equal across groups, so this is unlikely to be large.
+- <strong>Multiple metrics.</strong> We report 12 metrics. The primary metric was named first and is significant on its own
+  (p = 0.014). Several secondary results would not survive a strict correction, and we don't lean on them.
+- <strong>AOV is conditional.</strong> It only covers customers who ordered, so it isn't a randomised comparison. It's shown for
+  description only.
+- <strong>Cost assumptions.</strong> The rider cost per order is the same whoever pays the fee. If riders are paid per shift, extra
+  orders are cheaper than assumed and the loss is smaller.
+- <strong>Seasonality.</strong> Diwali falls inside the window. It affects both groups equally, so the comparison holds, but absolute
+  levels may not repeat.</p>
+<h2>5. Bonus</h2>
+<h3>5.1 Do night customers order more in the day too? (habit / halo)</h3>
+<p>Comparing night customers to everyone else is biased: heavy customers choose night delivery. A naive
+difference-in-differences inside the control group gives -0.062 day orders per customer, with a pre-launch gap already
+present. So we use the experiment instead:
+- Free delivery randomly pushed some customers into more night orders, so its effect on <strong>day</strong> orders is causal:
+  <strong>+0.033</strong> day orders per customer (CUPED 95% CI -0.009 to +0.082, p = 0.112). Not significant.
+- <strong>Instrumental-variable estimate:</strong> each extra night order brought 0.34 extra day orders (95% CI -0.26 to +1.08),
+  worth ₹32 of day margin (CI −₹24 to ₹103).
+- The point estimate is positive but the interval includes zero. A habit benefit can't be ruled out, but it isn't shown
+  either, and it would need to be at the top of that range to pay for the night loss.</p>
+<h3>5.2 Four-week night demand forecast</h3>
+<p><img alt="Forecast" src="charts/forecast.png" /></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Model</th>
+<th style="text-align: left;">14-day holdout MAPE</th>
+<th style="text-align: left;">Chosen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Seasonal naive</td>
+<td style="text-align: left;">3.9%</td>
+<td style="text-align: left;">False</td>
+</tr>
+<tr>
+<td style="text-align: left;">ETS</td>
+<td style="text-align: left;">3.1%</td>
+<td style="text-align: left;">True</td>
+</tr>
+<tr>
+<td style="text-align: left;">SARIMA</td>
+<td style="text-align: left;">3.3%</td>
+<td style="text-align: left;">False</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Forecast week</th>
+<th style="text-align: right;">Night orders</th>
+<th style="text-align: right;">Low (sum of daily 95%)</th>
+<th style="text-align: right;">High</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">3544</td>
+<td style="text-align: right;">3237</td>
+<td style="text-align: right;">3850</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3540</td>
+<td style="text-align: right;">3233</td>
+<td style="text-align: right;">3846</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3538</td>
+<td style="text-align: right;">3231</td>
+<td style="text-align: right;">3844</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">3536</td>
+<td style="text-align: right;">3230</td>
+<td style="text-align: right;">3842</td>
+</tr>
+</tbody>
+</table>
+<p>The chosen model is <strong>ETS</strong> (holdout MAPE 3.1%). Night demand drifted down from 538 to 510 orders a day
+between the first and second four weeks. About <strong>3,544 night orders a week</strong> are expected, or <strong>31.6 per
+store-night</strong>, which stays below the 39-order break-even. Weekly ranges are the sum of daily 95% bounds, so they're
+conservative.</p>
+<h3>5.3 "Ask the data" chat</h3>
+<p>The dashboard's <em>Ask the data</em> page turns a question into one read-only DuckDB query, runs it, and shows the answer, a
+chart and the SQL. Guardrails: SELECT only, one statement, no file access, 500-row limit, and errors are shown, never
+hidden. Without an API key it runs in demo mode with preset questions.</p>
+<h3>5.4 Extras</h3>
+<ul>
+<li><strong>Scenario simulator</strong> (dashboard): fee, closing hour, cities, store cost and its basis → 8-week and annual profit, and
+  break-even.</li>
+<li><strong>Store-night drill-down:</strong> city → store → each night's profit → orders.</li>
+<li><strong>Rider operations:</strong> on-time % by hour, delivery time vs promise, lowest on-time riders.</li>
+</ul>
+<h2>6. Recommendation and next experiment</h2>
+<ol>
+<li><strong>End free delivery.</strong> It saves about ₹1.64 lakh per 8 weeks, with no measurable loss of night customers.</li>
+<li><strong>Close night delivery in Gurugram and Hyderabad.</strong> About 23 orders a night against a break-even near 39; each store
+   loses about ₹1,243 a night.</li>
+<li><strong>Keep Bengaluru and Mumbai at ₹25</strong> and run a <strong>12-week city-level holdout</strong>: some stores close at 2 AM, some stay
+   open to 4 AM, and some charge ₹15. That will measure fee sensitivity, the closing-hour effect and long-run day spillover.
+   It needs Finance to confirm whether the ₹2,300 is hourly or fixed.</li>
+</ol>
+<h2>7. AI judgment (M7)</h2>
+<blockquote>
+<p><strong>Draft, to be rewritten in your own words.</strong> It must reflect what <em>you</em> did and checked.</p>
+</blockquote>
+<p><strong>Where AI helped</strong>
+- Profiling 340k rows quickly: it spotted the 6-hour refund lag and that duplicate pairs were the same order across two
+  systems.
+- Writing the first versions of the SQL layers, the statistics code (Welch, CUPED, bootstrap) and the Streamlit pages.</p>
+<p><strong>How it was checked</strong>
+- Every cleaning step reconciles: rows before − rows removed = rows after, tested in <code>tests/test_data.py</code>.
+- The margin formula was checked by hand on one real refunded night order, and as an identity across all
+  316,981 orders.
+- Store cost is fully allocated: allocated total = ₹2,300 × store-nights with orders (tested).
+- The report is generated from the same outputs as the dashboard, so the numbers can't drift.</p>
+<p><strong>Where AI was wrong</strong>
+1. <strong>Orders per store-night.</strong> The first estimate was "about 4 orders per store-night" (implying ₹500+ store cost per
+   order). The real number is about 33 (≈ ₹70 per order). It was caught by recomputing from the cleaned data.
+2. <strong>City cleaning.</strong> The first mapping missed values with a trailing space (<code>"bengaluru "</code>). It was caught by the
+   integrity check "order city differs from store city", which returned 19,772 rows instead of 0.
+3. <strong>Halo estimate.</strong> The first version divided the day-order effect by the effect on night <em>conversion</em>. Conversion
+   didn't move, so the estimate was meaningless (CI −106 to +82). It was replaced by the effect on night <em>orders</em>, which
+   the experiment did move.</p>
+<p><strong>Where AI wasn't used:</strong> choosing the primary metric and the final recommendation.</p></body></html>
