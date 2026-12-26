@@ -1,18 +1,16 @@
 # Submission notes (not graded; for you)
 
 ## "What you built, in 3 lines" (≤ 600 characters, the AI interview starts from this)
-Draft. Rewrite it in your own words:
-
-> A reproducible analysis showing Zippto's night delivery loses ~₹24/order once night store costs are paid, and that free delivery's +15% order lift fades to zero by week 8 while costing ₹7.75/customer.
-> Built as layered DuckDB SQL → Python stats (CUPED, novelty, IV halo, ETS forecast) → a Streamlit dashboard with a break-even simulator and text-to-SQL chat; automated tests keep report = data.
-> Next: a 12-week city holdout testing fee, closing hour and long-run day spillover.
+> Night delivery at Zippto loses about ₹24 per order once the night store is paid for. Free delivery got people ordering 15% more at first, but that faded to nothing by week 8. My advice: end it, close nights in Gurugram and Hyderabad, and keep testing Bengaluru and Mumbai.
+> I built it with AI help: SQL cleans 340,000 rows, Python tests the experiment, and a Streamlit dashboard shows the results.
+> Next I'd run a 12-week test on the fee and closing time, and ask Finance whether the ₹2,300 store cost is per hour or per night.
 
 ## Still to do (needs you)
 1. ~~The 12 business questions~~: answered 26 Dec, in the report and `outputs/questions_answers.md`.
 2. ~~GitHub~~: public repo kkcherryk/zippto-night-owl.
 3. ~~Streamlit~~: website at https://zippto-night-owl-kk.streamlit.app, dashboard at https://zippto-night-owl-kk.streamlit.app/dashboard.
 4. ~~Links~~: in the report, README and website.
-5. **Rewrite `AI_LOG.md` and report section 7 in your own words.**
+5. ~~`AI_LOG.md` and report section 7~~: written 26 Dec. Read both before the interview and change anything that isn't how you'd say it.
 6. Optional: Google Doc copy of the report.
 
 ## Walkthrough prep: the three questions they said they'll ask

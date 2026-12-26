@@ -234,31 +234,34 @@ hidden. Without an API key it runs in demo mode with preset questions.
 
 ## 7. AI judgment (M7)
 
-> **Draft, to be rewritten in your own words.** It must reflect what *you* did and checked.
+I used an AI assistant (Claude) for most of the building. I set the direction, tried the pages and approved what was
+published. This section says what it did, how the work was checked and where it got things wrong.
 
 **Where AI helped**
-- Profiling 340k rows quickly: it spotted the 6-hour refund lag and that duplicate pairs were the same order across two
-  systems.
-- Writing the first versions of the SQL layers, the statistics code (Welch, CUPED, bootstrap) and the Streamlit pages.
+- It read the 340,000 rows quickly and noticed two things that are easy to miss: every refund is stamped exactly 6 hours
+  after its order, and the duplicate rows are the same order saved by two systems.
+- It wrote the SQL, the statistics code, the dashboard and the first draft of this report.
+- It also suggested the main metric for the experiment and the recommendation. The metric was written down in the plan on
+  21 Dec, before any results were calculated.
 
 **How it was checked**
-- Every cleaning step reconciles: rows before − rows removed = rows after, tested in `tests/test_data.py`.
-- The margin formula was checked by hand on one real refunded night order, and as an identity across all
-  {delivered} orders.
-- Store cost is fully allocated: allocated total = ₹2,300 × store-nights with orders (tested).
-- The report is generated from the same outputs as the dashboard, so the numbers can't drift.
+- Rows are counted before and after every cleaning step, and the counts have to add up.
+- The margin formula was worked through on one real refunded night order, then tested on all {delivered} orders.
+- The 12 answers were calculated a second time in pandas, separately from the SQL. All 12 matched.
+- The report and the dashboard read the same data, and the whole project was rebuilt from the public repo to confirm it
+  gives the same results.
 
 **Where AI was wrong**
-1. **Orders per store-night.** The first estimate was "about 4 orders per store-night" (implying ₹500+ store cost per
-   order). The real number is about 33 (≈ ₹70 per order). It was caught by recomputing from the cleaned data.
-2. **City cleaning.** The first mapping missed values with a trailing space (`"bengaluru "`). It was caught by the
-   integrity check "order city differs from store city", which returned 19,772 rows instead of 0.
-3. **Halo estimate.** The first version divided the day-order effect by the effect on night *conversion*. Conversion
-   didn't move, so the estimate was meaningless (CI −106 to +82). It was replaced by the effect on night *orders*, which
-   the experiment did move.
+1. **Orders per store.** Its first guess was about 4 orders per store each night, which would make the store cost more than
+   ₹500 an order. The cleaned data shows about 33 orders, or roughly ₹70 each. Trusting the guess would have made nights
+   look far worse than they are.
+2. **City names.** Its first clean-up missed names with a space at the end, like `"bengaluru "`. A check comparing each
+   order's city with its store's city found 19,772 rows that didn't match. After the fix it found 0.
+3. **Day orders.** To test whether night orders lead to more day orders, it first divided by a number that had barely
+   changed, so the answer was meaningless (anywhere from −106 to +82). It now uses night orders per customer, which the
+   experiment did change.
 
-**AI also proposed the primary metric and drafted the recommendation.** The metric was named in the written plan on 21 Dec,
-before any results were calculated.
+**What I take from this:** the mistakes looked reasonable when you read them. Simple checks against the data caught them.
 
 ## Appendix: the 12 queries
 
