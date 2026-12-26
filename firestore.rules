@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each person can read, add and delete only their own stores. Everything else is denied.
+    match /users/{uid}/stores/{storeId} {
+      function num(v, hi) { return v is number && v >= 0 && v <= hi; }
+      function valid(d) {
+        return d.keys().hasOnly(['name','city','orders','orderValue','discounts','fee','marginPct','rider','packaging','storeCost','createdAt'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+          && d.city is string && d.city.size() <= 40
+          && num(d.orders, 5000) && num(d.orderValue, 100000) && num(d.discounts, 100000)
+          && num(d.fee, 1000) && num(d.marginPct, 100) && num(d.rider, 10000)
+          && num(d.packaging, 10000) && num(d.storeCost, 1000000)
+          && d.createdAt == request.time;
+      }
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid && valid(request.resource.data);
+    }
+  }
+}

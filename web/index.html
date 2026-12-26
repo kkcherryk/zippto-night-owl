@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zippto Night Owl: do late-night orders pay?</title>
+<meta name="description" content="An analysis of late-night grocery delivery, with a calculator for your own store.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Cpath d='M21 20a9 9 0 0 1-9-12 9 9 0 1 0 12 11 9 9 0 0 1-3 1z' fill='%23fde047'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Figtree:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<section class="hero">
+  <canvas id="city" role="img" aria-label="3D city with traffic and scooters leaving a lit store. Drag to turn it."></canvas>
+  <div class="daylight"></div>
+  <header>
+    <a class="brand" href="#top">Zippto Night Owl</a>
+    <nav>
+      <button id="signin" class="google" type="button">
+        <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600a14.500 14.500 0 0 1 0-9.200l-8-6.200a24 24 0 0 0 0 21.600z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>
+        Sign in with Google
+      </button>
+      <span id="account" hidden><span id="who"></span><button id="signout" class="text" type="button">Sign out</button></span>
+    </nav>
+  </header>
+  <main id="top" class="pitch">
+    <div class="copy">
+      <h1>Do late-night orders pay for themselves?</h1>
+      <p>At Zippto, no. After paying for the night store, each order between midnight and 4 AM loses ₹24.</p>
+      <div class="actions"><a class="primary" href="#check">Check your own store</a><a class="secondary" data-dashboard>Open the dashboard</a></div>
+    </div>
+  </main>
+  <div class="strip">
+    <p class="tally"><b id="total">0</b> of the 39 orders this store needs to break even</p>
+    <div class="hours">
+      <button type="button" aria-pressed="true"><span>12 to 1 AM</span><b>14</b> orders</button>
+      <button type="button" aria-pressed="false"><span>1 to 2 AM</span><b>10</b> orders</button>
+      <button type="button" aria-pressed="false"><span>2 to 3 AM</span><b>6</b> orders</button>
+      <button type="button" aria-pressed="false"><span>3 to 4 AM</span><b>3</b> orders</button>
+    </div>
+    <p class="hint"><span>Each scooter leaving the store is one order. Drag the city to see it from any side. <span id="sky"></span></span> <button class="pause" data-pause type="button">Pause animation</button></p>
+  </div>
+</section>
+
+<section class="why">
+  <div class="pitch">
+    <div class="copy">
+      <h2>Why the night loses money</h2>
+      <p>Night baskets are smaller, ₹475 against ₹575 in the day. A night rider costs ₹58 per order, against about ₹35 in the day. Keeping the store open adds another ₹70 to every order.</p>
+      <canvas id="swarm" aria-hidden="true"></canvas>
+      <div class="numbers">
+        <button type="button" aria-pressed="true"><b>−₹24</b><span>on every night order</span></button>
+        <button type="button" aria-pressed="false"><b>33</b><span>orders per store, per night</span></button>
+        <button type="button" aria-pressed="false"><b>39</b><span>needed to break even at a ₹25 fee</span></button>
+      </div>
+      <button class="pause" data-pause type="button">Pause animation</button>
+    </div>
+    <div class="receipts">
+      <div class="slot"><article class="receipt day"><h3>Day order</h3><p>Average, 6 AM to midnight</p><dl><div><dt>Basket</dt><dd>₹575</dd></div><div><dt>Earned on goods</dt><dd>₹122</dd></div><div><dt>Delivery fee</dt><dd>₹15</dd></div><div><dt>Rider</dt><dd>−₹35</dd></div><div><dt>Packaging</dt><dd>−₹7</dd></div><div><dt>Night store</dt><dd>₹0</dd></div></dl><p class="sum"><span>Earns</span><b>₹95</b></p></article></div>
+      <div class="slot"><article class="receipt night-order"><h3>Night order</h3><p>Average, midnight to 4 AM</p><dl><div><dt>Basket</dt><dd>₹475</dd></div><div><dt>Earned on goods</dt><dd>₹99</dd></div><div><dt>Delivery fee</dt><dd>₹12</dd></div><div><dt>Rider</dt><dd>−₹58</dd></div><div><dt>Packaging</dt><dd>−₹7</dd></div><div><dt>Night store</dt><dd>−₹70</dd></div></dl><p class="sum"><span>Loses</span><b>−₹24</b></p></article></div>
+    </div>
+  </div>
+</section>
+
+<section class="findings">
+  <div class="lead">
+    <div>
+      <h2>Two cities come close. Two don't.</h2>
+      <p>Each lit window is one order on an average night. A store needs 39 to break even when every order pays the ₹25 fee.</p>
+    </div>
+    <div class="fix">
+      <p class="outcome" aria-live="polite"><b id="outcome">−₹7.15 lakh</b><span id="outcome-note">over 8 weeks, with no changes</span></p>
+      <button id="fee" type="button" role="switch" aria-checked="false"><i></i>Charge every order the ₹25 fee</button>
+      <button id="close" type="button" role="switch" aria-checked="false"><i></i>Close Gurugram and Hyderabad at night</button>
+    </div>
+  </div>
+  <script type="application/json" id="scenarios">{"now": -714893, "fee": -446229, "close": -157971, "both": 20517}</script>
+  <ul class="cities">
+    <li data-city="Bengaluru" data-orders="45"><canvas aria-hidden="true"></canvas><h3>Bengaluru</h3><p><b>45</b> orders a night, 6 above</p><p class="lost">Lost ₹0.47 lakh in 8 weeks</p><p class="closed">Closed at night</p></li>
+    <li data-city="Mumbai" data-orders="40"><canvas aria-hidden="true"></canvas><h3>Mumbai</h3><p><b>40</b> orders a night, 1 above</p><p class="lost">Lost ₹1.11 lakh in 8 weeks</p><p class="closed">Closed at night</p></li>
+    <li data-city="Gurugram" data-orders="23" data-closes><canvas aria-hidden="true"></canvas><h3>Gurugram</h3><p><b>23</b> orders a night, 16 short</p><p class="lost">Lost ₹2.80 lakh in 8 weeks</p><p class="closed">Closed at night</p></li>
+    <li data-city="Hyderabad" data-orders="23" data-closes><canvas aria-hidden="true"></canvas><h3>Hyderabad</h3><p><b>23</b> orders a night, 16 short</p><p class="lost">Lost ₹2.77 lakh in 8 weeks</p><p class="closed">Closed at night</p></li>
+  </ul>
+  <p class="key">Free delivery won't save it: it lifted night orders 37% in week 1 and 0% by week 8. The switches are estimates, and assume closed cities lose all their night orders.</p>
+</section>
+
+<section id="check" class="check">
+  <div class="intro"><h2>Check your own store</h2><p>The form starts with Zippto's averages. Type your own numbers, or load a city's order count.</p>
+    <div class="presets" role="group" aria-label="Load example numbers"><button type="button" data-orders="33" data-city="">Zippto average</button><button type="button" data-orders="45" data-city="Bengaluru">Bengaluru</button><button type="button" data-orders="40" data-city="Mumbai">Mumbai</button><button type="button" data-orders="23" data-city="Gurugram">Gurugram</button><button type="button" data-orders="23" data-city="Hyderabad">Hyderabad</button></div></div>
+  <form id="store-form">
+    <div class="fields">
+      <label class="wide">Store name<input name="name" required maxlength="60" autocomplete="off"></label>
+      <label class="wide">City (optional)<input name="city" maxlength="40" autocomplete="address-level2"></label>
+      <label>Orders per night<input name="orders" type="number" inputmode="numeric" min="0" max="5000" step="1" required></label>
+      <label>Average order value (₹)<input name="orderValue" type="number" inputmode="decimal" min="0" max="100000" step="any" required></label>
+      <label>Delivery fee (₹)<input name="fee" type="number" inputmode="decimal" min="0" max="1000" step="any" required></label>
+      <label>Store cost per night (₹)<input name="storeCost" type="number" inputmode="decimal" min="0" max="1000000" step="any" required></label>
+    </div>
+    <details><summary>Change the other costs</summary>
+      <div class="fields">
+        <label>Discounts and refunds per order (₹)<input name="discounts" type="number" inputmode="decimal" min="0" max="100000" step="any" required></label>
+        <label>Margin on goods (%)<input name="marginPct" type="number" inputmode="decimal" min="0" max="100" step="any" required></label>
+        <label>Rider cost per order (₹)<input name="rider" type="number" inputmode="decimal" min="0" max="10000" step="any" required></label>
+        <label>Packaging per order (₹)<input name="packaging" type="number" inputmode="decimal" min="0" max="10000" step="any" required></label>
+      </div>
+    </details>
+    <button id="save" class="primary" type="submit">Sign in with Google to save</button>
+    <p id="message" role="status"></p>
+    <p class="privacy">Saving stores your numbers with your Google account. Other visitors can't see them, and you can delete them any time.</p>
+  </form>
+  <aside id="result">
+    <div class="counter" aria-hidden="true"><img src="img/eggs.webp" alt=""><img src="img/tomatoes.webp" alt=""><img src="img/can.webp" alt=""><img src="img/lemon.webp" alt=""><img src="img/chocolate.webp" alt=""><img src="img/apple.webp" alt=""></div>
+    <div aria-live="polite"><p class="big"><b id="profit"></b><span id="profit-label"></span></p><p id="advice"></p></div>
+    <svg id="curve" viewBox="0 0 400 170" role="img" aria-label="Nightly profit by number of orders"></svg>
+    <label class="slide">Orders per night<input id="slider" type="range" min="0" max="100" step="1"></label>
+    <h3 id="split-title"></h3>
+    <ul id="split"></ul>
+    <dl><div><dt>Margin per order, before store cost</dt><dd id="per-order"></dd></div><div><dt>Orders needed to break even</dt><dd id="needed"></dd></div></dl>
+  </aside>
+  <div id="saved" hidden><h3>Your saved stores</h3><p id="no-stores">Nothing saved yet. Fill in the form and save your first store.</p><ul id="stores"></ul></div>
+</section>
+<footer><p>A contest project on a sample dataset. Zippto is a fictional company. Product photos by Evan-Amos, <a href="https://github.com/kkcherryk/zippto-night-owl/blob/main/web/img/CREDITS.md">public domain</a>.</p><p><a href="https://github.com/kkcherryk/zippto-night-owl">Code on GitHub</a></p></footer>
+</body>
+</html>
