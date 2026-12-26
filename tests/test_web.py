@@ -137,3 +137,8 @@ console.log(JSON.stringify({ hits, first, sent, delivered, longest, jump }));
     assert got["hits"] == 0, got["first"]
     assert got["sent"] - got["delivered"] < 25 and got["delivered"] > 700
     assert got["longest"] < 25 and got["jump"] < 0.2
+
+
+def test_website_and_dashboard_link_to_each_other():
+    assert "https://kkcherryk.github.io/zippto-night-owl/" in (ROOT / "app/Home.py").read_text(encoding="utf-8")
+    assert 'dashboardUrl = "https://zippto-nightowl-kkcherryk.streamlit.app"' in (ROOT / "web/config.js").read_text(encoding="utf-8")

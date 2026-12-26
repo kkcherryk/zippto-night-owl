@@ -7,5 +7,5 @@ export const firebaseConfig = {
   appId: "1:767995643848:web:1b2b9c903b4d05cefe22fd",
 };
 
-// Public dashboard address, added after deployment. Must open without a login.
-export const dashboardUrl = "";
+// Public dashboard address, must open without a login.
+export const dashboardUrl = "https://zippto-nightowl-kkcherryk.streamlit.app";

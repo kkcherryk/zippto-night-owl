@@ -8,7 +8,8 @@ nights in Gurugram and Hyderabad, and keep Bengaluru and Mumbai at ₹25 for one
 
 | | |
 |---|---|
-| 📊 Live dashboard | `<add Streamlit link>` |
+| 📊 Live dashboard | [zippto-nightowl-kkcherryk.streamlit.app](https://zippto-nightowl-kkcherryk.streamlit.app) |
+| 🌙 Website | [kkcherryk.github.io/zippto-night-owl](https://kkcherryk.github.io/zippto-night-owl/) |
 | 📄 Report (with CFO memo) | [`report/report.pdf`](report/report.pdf) · [`report/report.md`](report/report.md) |
 | 🧾 CFO memo only | [`report/cfo_memo.md`](report/cfo_memo.md) |
 
@@ -21,7 +22,7 @@ sql/03_marts           margin per order, store-nights, per-customer experiment t
 sql/04_questions       the 12 business questions (qNN.sql + questions.json)
 sql/99_checks          data-quality issue log and integrity checks (M1)
 analysis/              unit economics, experiment (+ CUPED, novelty, halo IV), forecast, questions
-app/                   Streamlit dashboard: 8 pages incl. scenario simulator and "Ask the data"
+app/                   Streamlit dashboard: 9 pages incl. scenario simulator and "Ask the data"
 report/                template.md → report.md / .html / .pdf (numbers filled in from outputs/)
 tests/                 data tests + every dashboard page renders
 docs/                  metric definitions, data dictionary, assumptions
