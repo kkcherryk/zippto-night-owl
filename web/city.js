@@ -7,6 +7,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { createSnow } from "./snow.js";
 import { createScooter } from "./vehicles.js";
+import { createTrees } from "./trees.js";
 import { createTraffic } from "./traffic.js";
 import { createStreets, toHome, reachable } from "./streets.js";
 import { skyAt } from "./sky.js";
@@ -241,16 +242,12 @@ export function createCity(canvas, ordersPerHour, onOrder, { season, start }, on
     if (inPark(x, z, 0.35) && ((x - POND.x) / (POND.rx + 0.5)) ** 2 + ((z - POND.z) / (POND.rz + 0.5)) ** 2 > 1 && Math.abs(z + 14.6) > 0.4) spotsForTrees.push([x, z]);
   }
   for (let z = -29; z < 30; z += 1.5) if (!BRIDGES.some((b) => Math.abs(b - z) < 1.2) && Math.hypot(riverX(z), z) < REACH) spotsForTrees.push([riverX(z) - RIVER - 0.75, z]);
-  const foliage = new THREE.MeshLambertMaterial({ flatShading: true }); shift(foliage.color, "#c8c8c8", "#ffffff");
-  const leaves = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.34, 0), foliage, spotsForTrees.length);
-  const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), leaf = new THREE.Color();
-  spotsForTrees.forEach(([x, z], i) => {
-    const k = 0.7 + rnd() * 0.8;
-    leaves.setMatrixAt(i, m4.compose(new THREE.Vector3(x, 0.42 * k, z), q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), new THREE.Vector3(k, k * 1.25, k)));
-    const kind = LEAVES[season], [hu, spread, sa, li] = kind[rnd() < 0.72 ? 0 : kind.length - 1];
-    leaves.setColorAt(i, leaf.setHSL((hu + (rnd() - 0.5) * spread + 1) % 1, sa, li + (rnd() - 0.5) * 0.1));
-  });
-  shadowed(leaves);
+  const { leaves, trunks } = createTrees(spotsForTrees.map(([x, z]) => {
+    const k = 0.7 + rnd() * 0.8, turn = rnd() * 6, kind = LEAVES[season], [hu, spread, sa, li] = kind[rnd() < 0.72 ? 0 : kind.length - 1];
+    return [x, z, k, turn, new THREE.Color().setHSL((hu + (rnd() - 0.5) * spread + 1) % 1, sa, li + (rnd() - 0.5) * 0.1)];
+  }));
+  shift(leaves.material.color, "#c8c8c8", "#ffffff"); shift(trunks.material.color, "#5a4a40", "#7a5c43");
+  shadowed(leaves); shadowed(trunks);
 
   parts.forEach((p, mat) => {
     const g = new THREE.BufferGeometry();

@@ -113,6 +113,7 @@ async function signIn() {
   catch (e) {
     if (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request") say("Sign-in was closed before it finished.");
     else if (e.code === "auth/popup-blocked") say("Your browser blocked the Google window. Allow pop-ups for this page and try again.", true);
+    else if (e.code === "auth/unauthorized-domain") say("Google sign-in isn't switched on for this address yet. The calculator works without it.", true);
     else say("Google sign-in didn't work. Check your connection and try again.", true);
     return false;
   }

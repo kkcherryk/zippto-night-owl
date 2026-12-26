@@ -142,3 +142,9 @@ console.log(JSON.stringify({ hits, first, sent, delivered, longest, jump }));
 def test_website_and_dashboard_link_to_each_other():
     assert "https://kkcherryk.github.io/zippto-night-owl/" in (ROOT / "app/Home.py").read_text(encoding="utf-8")
     assert 'dashboardUrl = "https://zippto-nightowl-kkcherryk.streamlit.app"' in (ROOT / "web/config.js").read_text(encoding="utf-8")
+
+
+def test_trees_are_instanced_with_cut_out_leaves():
+    code = (ROOT / "web/trees.js").read_text(encoding="utf-8")
+    assert code.count("new THREE.InstancedMesh(") == 2 and "alphaTest: CUT" in code
+    assert "createTrees(" in (ROOT / "web/city.js").read_text(encoding="utf-8")
