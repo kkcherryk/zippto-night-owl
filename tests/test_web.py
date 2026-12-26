@@ -144,7 +144,7 @@ def test_website_and_dashboard_are_one_app():
     frame = (ROOT / "app/website_frame.py").read_text(encoding="utf-8")
     assert 'st.Page("views/website.py"' in home and "default=True" in home and 'url_path="dashboard"' in home
     assert 'parents[1] / "web"' in frame and 'st.switch_page("views/0_Overview.py")' in page
-    assert 'dashboardUrl = "https://zippto-nightowl-kkcherryk.streamlit.app/dashboard"' in (ROOT / "web/config.js").read_text(encoding="utf-8")
+    assert 'dashboardUrl = "https://zippto-night-owl-kk.streamlit.app/dashboard"' in (ROOT / "web/config.js").read_text(encoding="utf-8")
 
 
 def test_trees_are_instanced_with_cut_out_leaves():
