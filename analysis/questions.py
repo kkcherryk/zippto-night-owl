@@ -20,9 +20,9 @@ for q in meta:
         continue
     df = con.execute(f.read_text(encoding="utf-8")).df()
     df.to_csv(OUT / "questions" / f"q{q['id']:02d}.csv", index=False)
-    value = df.iat[0, -1] if len(df) else "no rows"
-    answer = (q["answer"] or "{value}").format(value=value)
-    rows.append(f"| {q['id']} | {q['question']} | {answer} | `{f.relative_to(ROOT).as_posix()}` | {q['notes']} |")
+    r = df.to_dict("records")
+    fill = lambda text: text.format(r=r).replace("₹-", "−₹")
+    rows.append(f"| {q['id']} | {q['question']} | {fill(q['answer'])} | `{f.relative_to(ROOT).as_posix()}` | {fill(q['notes'])} |")
     done += 1
 (OUT / "questions_answers.md").write_text(
     f"{done} of 12 questions answered. Full results for each are in `outputs/questions/`.\n\n" + "\n".join(rows) + "\n",

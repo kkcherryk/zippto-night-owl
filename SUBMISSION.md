@@ -4,12 +4,11 @@
 Draft. Rewrite it in your own words:
 
 > A reproducible analysis showing Zippto's night delivery loses ~₹24/order once night store costs are paid, and that free delivery's +15% order lift fades to zero by week 8 while costing ₹7.75/customer.
-> Built as layered DuckDB SQL → Python stats (CUPED, novelty, IV halo, ETS forecast) → a Streamlit dashboard with a break-even simulator and text-to-SQL chat; 23 tests keep report = data.
+> Built as layered DuckDB SQL → Python stats (CUPED, novelty, IV halo, ETS forecast) → a Streamlit dashboard with a break-even simulator and text-to-SQL chat; automated tests keep report = data.
 > Next: a 12-week city holdout testing fee, closing hour and long-run day spillover.
 
 ## Still to do (needs you)
-1. **The 12 business questions:** paste them in, then fill in `sql/04_questions/questions.json` and add `qNN.sql`.
-   `python analysis/run_all.py` puts them in the report.
+1. ~~The 12 business questions~~: answered 26 Dec, in the report and `outputs/questions_answers.md`.
 2. **GitHub:** create a *new public* repo (after 21 Dec), push, and commit on several days.
 3. **Streamlit Community Cloud:** sign in with GitHub, deploy `app/Home.py`, check it in an incognito window.
 4. Put both links at the top of `report/template.md` and in `README.md`, then rerun the report.

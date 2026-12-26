@@ -33,7 +33,7 @@ AI_LOG.md              where AI helped, how it was checked, where it was wrong (
 pip install -r requirements.txt
 python build.py                 # ~10 s: rebuilds zippto.duckdb and the dashboard data
 python analysis/run_all.py      # analysis + report (PDF needs Microsoft Edge on Windows)
-pytest tests                    # 23 checks: reconciliation, margin identity, report = database, pages render
+pytest tests                    # reconciliation, margin identity, 12 answers, report = database, pages render
 streamlit run app/Home.py       # dashboard on http://localhost:8501
 ```
 "Ask the data" uses Claude if `ANTHROPIC_API_KEY` is set (env var or `.streamlit/secrets.toml`, never committed). Without a key

@@ -1,17 +1,77 @@
 {
-  "_how_to_use": "Fill in each question's text from the brief, write sql/04_questions/qNN.sql, set 'answer' to a one-line answer (use {value} to insert the first cell of the query result), then run: python analysis/questions.py",
+  "_how_to_use": "Question text and definitions come from questions.md. 'answer' and 'notes' are filled from the query result: {r[0][column]} is a value from the first row. Run: python analysis/questions.py",
   "questions": [
-    {"id": 1,  "question": "", "answer": "", "notes": ""},
-    {"id": 2,  "question": "", "answer": "", "notes": ""},
-    {"id": 3,  "question": "", "answer": "", "notes": ""},
-    {"id": 4,  "question": "", "answer": "", "notes": ""},
-    {"id": 5,  "question": "", "answer": "", "notes": ""},
-    {"id": 6,  "question": "", "answer": "", "notes": ""},
-    {"id": 7,  "question": "", "answer": "", "notes": ""},
-    {"id": 8,  "question": "", "answer": "", "notes": ""},
-    {"id": 9,  "question": "", "answer": "", "notes": ""},
-    {"id": 10, "question": "", "answer": "", "notes": ""},
-    {"id": 11, "question": "", "answer": "", "notes": ""},
-    {"id": 12, "question": "", "answer": "", "notes": ""}
+    {
+      "id": 1,
+      "question": "How many delivered orders are there after cleaning (all 16 weeks)?",
+      "answer": "{r[0][delivered_orders]:,}",
+      "notes": "Test rows, duplicates, refund rows and cancelled orders are not counted."
+    },
+    {
+      "id": 2,
+      "question": "Net GMV (GMV minus refunds) by city since launch, ranked",
+      "answer": "1. {r[0][city]} ₹{r[0][net_gmv]:,.0f} · 2. {r[1][city]} ₹{r[1][net_gmv]:,.0f} · 3. {r[2][city]} ₹{r[2][net_gmv]:,.0f} · 4. {r[3][city]} ₹{r[3][net_gmv]:,.0f}",
+      "notes": "Refunds are netted off the order they belong to. Discounts are not deducted."
+    },
+    {
+      "id": 3,
+      "question": "Share of orders since launch that are night orders (%)",
+      "answer": "{r[0][night_share_pct]:.2f}% ({r[0][night_orders]:,} of {r[0][all_orders]:,})",
+      "notes": ""
+    },
+    {
+      "id": 4,
+      "question": "Average order value (GMV) of night and of day orders since launch",
+      "answer": "Night ₹{r[0][aov]:.2f} · Day ₹{r[1][aov]:.2f}",
+      "notes": "GMV before discounts and refunds."
+    },
+    {
+      "id": 5,
+      "question": "On-time % (delivered within the promised minutes) for night and day orders since launch",
+      "answer": "Night {r[0][on_time_pct]:.2f}% · Day {r[1][on_time_pct]:.2f}%",
+      "notes": "The promise is 15 minutes at night and 10 in the day."
+    },
+    {
+      "id": 6,
+      "question": "Contribution margin per order for night and day orders since launch",
+      "answer": "Night ₹{r[0][margin_per_order]:.2f} · Day ₹{r[1][margin_per_order]:.2f}",
+      "notes": "Cost sheet definition: net revenue = 22% of (GMV − discount) + delivery fee. If the margin on refunded goods is also taken off: night ₹{r[0][margin_after_refunds]:.2f}, day ₹{r[1][margin_after_refunds]:.2f}."
+    },
+    {
+      "id": 7,
+      "question": "Which city has the most negative contribution margin per night order?",
+      "answer": "{r[0][city]}, ₹{r[0][margin_per_order]:.2f} per night order",
+      "notes": "Then {r[1][city]} ₹{r[1][margin_per_order]:.2f}, {r[2][city]} ₹{r[2][margin_per_order]:.2f}, {r[3][city]} ₹{r[3][margin_per_order]:.2f}. Hyderabad is also worst if refunds are deducted."
+    },
+    {
+      "id": 8,
+      "question": "Night repeat rate: of customers with a night order since launch, what % placed 2 or more?",
+      "answer": "{r[0][night_repeat_rate_pct]:.2f}% ({r[0][repeat_customers]:,} of {r[0][night_customers]:,})",
+      "notes": ""
+    },
+    {
+      "id": 9,
+      "question": "Refund rate (refunded GMV as % of GMV) for night and day orders since launch",
+      "answer": "Night {r[0][refund_rate_pct]:.2f}% · Day {r[1][refund_rate_pct]:.2f}%",
+      "notes": "Refunds count in the period of the original order, not 6 hours later when the refund was stamped."
+    },
+    {
+      "id": 10,
+      "question": "How many duplicate order rows did you remove?",
+      "answer": "{r[0][duplicates_removed]:,}",
+      "notes": "{r[0][order_duplicates]:,} order rows and {r[0][refund_duplicates]:,} refund rows, counted after test rows were removed. Including repeats among the test rows, the raw file has {r[0][duplicates_in_raw_file]:,}."
+    },
+    {
+      "id": 11,
+      "question": "How many raw rows have timestamps in UTC?",
+      "answer": "{r[0][utc_rows]:,} of {r[0][raw_rows]:,}",
+      "notes": "Counted on the untouched file. All are from `legacy_pos` and end in Z."
+    },
+    {
+      "id": 12,
+      "question": "Night orders per assigned user in the free-delivery and control groups since launch, and the % lift",
+      "answer": "Free delivery {r[1][night_orders_per_user]:.4f} · Control {r[0][night_orders_per_user]:.4f} · Lift +{r[1][lift_pct]:.2f}%",
+      "notes": "Every assigned customer counts, including those with no night orders. The lift fades from +37% in week 1 to 0% in week 8."
+    }
   ]
 }

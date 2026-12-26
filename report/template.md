@@ -113,6 +113,12 @@ because baskets are smaller ({night_aov} vs {day_aov}) and riders cost ₹58 ins
 
 ## 3. The 12 business questions (M3)
 
+Delivered orders only, using the definitions in the dataset's `questions.md`. The full queries are in the appendix.
+
+**Why question 6 differs from section 2.** Question 6 uses the cost sheet formula exactly as written, which ignores refunds.
+Section 2 and the memo also take off the margin lost on refunded goods, so their night figure is about ₹3 lower. The
+conclusion is the same either way: night orders lose money.
+
 {questions}
 
 ## 4. Experiment readout: free delivery vs control (M4)
@@ -252,3 +258,10 @@ hidden. Without an API key it runs in demo mode with preset questions.
    the experiment did move.
 
 **Where AI wasn't used:** choosing the primary metric and the final recommendation.
+
+## Appendix: the 12 queries
+
+These run on the cleaned tables built by `python build.py`. `int_orders` has one row per real order, in IST, with any
+refund attached. Definitions follow `sql/04_questions/questions.md` from the dataset (v1.1).
+
+{question_sql}

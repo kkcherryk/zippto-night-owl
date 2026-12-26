@@ -161,22 +161,28 @@ because baskets are smaller (₹475 vs ₹575) and riders cost ₹58 instead of 
 
 ## 3. The 12 business questions (M3)
 
-0 of 12 questions answered. Full results for each are in `outputs/questions/`.
+Delivered orders only, using the definitions in the dataset's `questions.md`. The full queries are in the appendix.
+
+**Why question 6 differs from section 2.** Question 6 uses the cost sheet formula exactly as written, which ignores refunds.
+Section 2 and the memo also take off the margin lost on refunded goods, so their night figure is about ₹3 lower. The
+conclusion is the same either way: night orders lose money.
+
+12 of 12 questions answered. Full results for each are in `outputs/questions/`.
 
 | # | Question | Answer | Query | Notes |
 |---|---|---|---|---|
-| 1 | _(question pending)_ | _pending_ | `sql/04_questions/q01.sql` | |
-| 2 | _(question pending)_ | _pending_ | `sql/04_questions/q02.sql` | |
-| 3 | _(question pending)_ | _pending_ | `sql/04_questions/q03.sql` | |
-| 4 | _(question pending)_ | _pending_ | `sql/04_questions/q04.sql` | |
-| 5 | _(question pending)_ | _pending_ | `sql/04_questions/q05.sql` | |
-| 6 | _(question pending)_ | _pending_ | `sql/04_questions/q06.sql` | |
-| 7 | _(question pending)_ | _pending_ | `sql/04_questions/q07.sql` | |
-| 8 | _(question pending)_ | _pending_ | `sql/04_questions/q08.sql` | |
-| 9 | _(question pending)_ | _pending_ | `sql/04_questions/q09.sql` | |
-| 10 | _(question pending)_ | _pending_ | `sql/04_questions/q10.sql` | |
-| 11 | _(question pending)_ | _pending_ | `sql/04_questions/q11.sql` | |
-| 12 | _(question pending)_ | _pending_ | `sql/04_questions/q12.sql` | |
+| 1 | How many delivered orders are there after cleaning (all 16 weeks)? | 316,981 | `sql/04_questions/q01.sql` | Test rows, duplicates, refund rows and cancelled orders are not counted. |
+| 2 | Net GMV (GMV minus refunds) by city since launch, ranked | 1. Bengaluru ₹32,123,772 · 2. Mumbai ₹29,164,027 · 3. Gurugram ₹17,017,373 · 4. Hyderabad ₹16,815,853 | `sql/04_questions/q02.sql` | Refunds are netted off the order they belong to. Discounts are not deducted. |
+| 3 | Share of orders since launch that are night orders (%) | 16.89% (29,343 of 173,726) | `sql/04_questions/q03.sql` |  |
+| 4 | Average order value (GMV) of night and of day orders since launch | Night ₹475.08 · Day ₹575.30 | `sql/04_questions/q04.sql` | GMV before discounts and refunds. |
+| 5 | On-time % (delivered within the promised minutes) for night and day orders since launch | Night 80.31% · Day 66.58% | `sql/04_questions/q05.sql` | The promise is 15 minutes at night and 10 in the day. |
+| 6 | Contribution margin per order for night and day orders since launch | Night −₹21.52 · Day ₹97.17 | `sql/04_questions/q06.sql` | Cost sheet definition: net revenue = 22% of (GMV − discount) + delivery fee. If the margin on refunded goods is also taken off: night −₹24.36, day ₹94.88. |
+| 7 | Which city has the most negative contribution margin per night order? | Hyderabad, −₹52.14 per night order | `sql/04_questions/q07.sql` | Then Gurugram −₹50.65, Mumbai −₹9.41, Bengaluru −₹1.77. Hyderabad is also worst if refunds are deducted. |
+| 8 | Night repeat rate: of customers with a night order since launch, what % placed 2 or more? | 85.72% (7,687 of 8,968) | `sql/04_questions/q08.sql` |  |
+| 9 | Refund rate (refunded GMV as % of GMV) for night and day orders since launch | Night 2.72% · Day 1.81% | `sql/04_questions/q09.sql` | Refunds count in the period of the original order, not 6 hours later when the refund was stamped. |
+| 10 | How many duplicate order rows did you remove? | 3,685 | `sql/04_questions/q10.sql` | 3,562 order rows and 123 refund rows, counted after test rows were removed. Including repeats among the test rows, the raw file has 3,702. |
+| 11 | How many raw rows have timestamps in UTC? | 102,224 of 340,249 | `sql/04_questions/q11.sql` | Counted on the untouched file. All are from `legacy_pos` and end in Z. |
+| 12 | Night orders per assigned user in the free-delivery and control groups since launch, and the % lift | Free delivery 0.7467 · Control 0.6501 · Lift +14.85% | `sql/04_questions/q12.sql` | Every assigned customer counts, including those with no night orders. The lift fades from +37% in week 1 to 0% in week 8. |
 
 
 ## 4. Experiment readout: free delivery vs control (M4)
@@ -291,8 +297,8 @@ difference-in-differences inside the control group gives -0.062 day orders per c
 present. So we use the experiment instead:
 - Free delivery randomly pushed some customers into more night orders, so its effect on **day** orders is causal:
   **+0.033** day orders per customer (CUPED 95% CI -0.009 to +0.082, p = 0.112). Not significant.
-- **Instrumental-variable estimate:** each extra night order brought 0.34 extra day orders (95% CI -0.26 to +1.08),
-  worth ₹32 of day margin (CI −₹24 to ₹103).
+- **Instrumental-variable estimate:** each extra night order brought 0.34 extra day orders (95% CI -0.24 to +1.10),
+  worth ₹32 of day margin (CI −₹23 to ₹104).
 - The point estimate is positive but the interval includes zero. A habit benefit can't be ruled out, but it isn't shown
   either, and it would need to be at the top of that range to pay for the night loss.
 
@@ -365,3 +371,191 @@ hidden. Without an API key it runs in demo mode with preset questions.
    the experiment did move.
 
 **Where AI wasn't used:** choosing the primary metric and the final recommendation.
+
+## Appendix: the 12 queries
+
+These run on the cleaned tables built by `python build.py`. `int_orders` has one row per real order, in IST, with any
+refund attached. Definitions follow `sql/04_questions/questions.md` from the dataset (v1.1).
+
+```sql
+-- Q1. Delivered orders after cleaning, all 16 weeks.
+select count(*) as delivered_orders
+from stg_orders
+where status = 'DELIVERED';
+```
+
+```sql
+-- Q2. Net GMV (GMV minus refunds) by city since launch, ranked.
+select
+  rank() over (order by sum(gmv - refund_amount) desc) as city_rank,
+  city,
+  round(sum(gmv), 0)                                   as gmv,
+  round(sum(refund_amount), 0)                         as refunds,
+  round(sum(gmv - refund_amount), 0)                   as net_gmv
+from int_orders
+where status = 'DELIVERED' and is_post_launch
+group by city
+order by city_rank;
+```
+
+```sql
+-- Q3. Night share of delivered orders since launch.
+select
+  count(*) filter (where is_night)                               as night_orders,
+  count(*)                                                       as all_orders,
+  round(100.0 * count(*) filter (where is_night) / count(*), 2)  as night_share_pct
+from int_orders
+where status = 'DELIVERED' and is_post_launch;
+```
+
+```sql
+-- Q4. Average order value (GMV) of night and day orders since launch.
+select
+  case when is_night then 'night' else 'day' end as period,
+  count(*)                                       as orders,
+  round(avg(gmv), 2)                             as aov
+from int_orders
+where status = 'DELIVERED' and is_post_launch
+group by is_night
+order by is_night desc;
+```
+
+```sql
+-- Q5. On-time %: delivered within the promised minutes, since launch.
+select
+  case when is_night then 'night' else 'day' end                                     as period,
+  count(*)                                                                           as orders,
+  round(100.0 * count(*) filter (where delivered_minutes <= promised_minutes) / count(*), 2) as on_time_pct
+from int_orders
+where status = 'DELIVERED' and is_post_launch
+group by is_night
+order by is_night desc;
+```
+
+```sql
+-- Q6. Contribution margin per order, night and day, since launch.
+-- Night store cost covers all store-nights, including any with no orders.
+with orders as (
+  select o.city, o.is_night,
+         p.gross_margin_on_goods * (o.gmv - o.discount) + o.delivery_fee as net_revenue,  -- cost_sheet.json definition
+         p.gross_margin_on_goods * o.refund_amount                       as refund_margin,
+         rc.rider_cost_per_order                                         as rider_cost,
+         p.packaging_cost_per_order                                      as packaging_cost
+  from int_orders o
+  join raw_rider_cost rc on rc.hour = o.hour_ist
+  cross join params p
+  where o.status = 'DELIVERED' and o.is_post_launch
+), store_nights as (  -- every open store-night, with or without orders
+  select city, sum(store_cost) as store_cost from fct_store_night group by city
+), cost as (select sum(store_cost) as night_store_cost from store_nights)
+select
+  case when is_night then 'night' else 'day' end                                   as period,
+  count(*)                                                                         as orders,
+  round(avg(net_revenue), 2)                                                       as net_revenue,
+  round(avg(rider_cost), 2)                                                        as rider_cost,
+  round(avg(packaging_cost), 2)                                                    as packaging,
+  case when is_night then any_value(night_store_cost) else 0 end / count(*)        as store_cost_raw,
+  round(store_cost_raw, 2)                                                         as store_cost,
+  round(avg(net_revenue - rider_cost - packaging_cost) - store_cost_raw, 2)        as margin_per_order,
+  round(avg(net_revenue - rider_cost - packaging_cost - refund_margin) - store_cost_raw, 2) as margin_after_refunds
+from orders cross join cost
+group by is_night
+order by is_night desc;
+```
+
+```sql
+-- Q7. Contribution margin per night order by city since launch, worst first.
+with orders as (
+  select o.city, o.is_night,
+         p.gross_margin_on_goods * (o.gmv - o.discount) + o.delivery_fee as net_revenue,  -- cost_sheet.json definition
+         p.gross_margin_on_goods * o.refund_amount                       as refund_margin,
+         rc.rider_cost_per_order                                         as rider_cost,
+         p.packaging_cost_per_order                                      as packaging_cost
+  from int_orders o
+  join raw_rider_cost rc on rc.hour = o.hour_ist
+  cross join params p
+  where o.status = 'DELIVERED' and o.is_post_launch
+), store_nights as (  -- every open store-night, with or without orders
+  select city, sum(store_cost) as store_cost from fct_store_night group by city
+)
+select
+  o.city,
+  count(*)                                                                            as night_orders,
+  round(any_value(s.store_cost) / count(*), 2)                                        as store_cost_per_order,
+  round(avg(net_revenue - rider_cost - packaging_cost) - any_value(s.store_cost) / count(*), 2) as margin_per_order,
+  round(avg(net_revenue - rider_cost - packaging_cost - refund_margin) - any_value(s.store_cost) / count(*), 2)                                    as margin_after_refunds
+from orders o
+join store_nights s using (city)
+where o.is_night
+group by o.city
+order by margin_per_order;
+```
+
+```sql
+-- Q8. Of customers with at least one delivered night order since launch, the % with two or more.
+with per_customer as (
+  select customer_id, count(*) as night_orders
+  from int_orders
+  where status = 'DELIVERED' and is_post_launch and is_night
+  group by customer_id
+)
+select
+  count(*)                                                                as night_customers,
+  count(*) filter (where night_orders >= 2)                               as repeat_customers,
+  round(100.0 * count(*) filter (where night_orders >= 2) / count(*), 2)  as night_repeat_rate_pct
+from per_customer;
+```
+
+```sql
+-- Q9. Refunded GMV as % of GMV since launch. Each refund belongs to the period of its original order.
+select
+  case when is_night then 'night' else 'day' end       as period,
+  round(sum(gmv), 0)                                   as gmv,
+  round(sum(refund_amount), 0)                         as refunded_gmv,
+  round(100.0 * sum(refund_amount) / sum(gmv), 2)      as refund_rate_pct
+from int_orders
+where status = 'DELIVERED' and is_post_launch
+group by is_night
+order by is_night desc;
+```
+
+```sql
+-- Q10. Repeated order_id rows removed (test rows had already been taken out).
+select
+  count(*) filter (where not is_test and not is_refund_row)
+    - count(distinct order_id) filter (where not is_test and not is_refund_row)  as order_duplicates,
+  count(*) filter (where not is_test and is_refund_row)
+    - count(distinct order_id) filter (where not is_test and is_refund_row)      as refund_duplicates,
+  count(*) - count(distinct order_id)                                            as duplicates_in_raw_file,
+  order_duplicates + refund_duplicates                                           as duplicates_removed
+from stg_orders_typed;
+```
+
+```sql
+-- Q11. Raw rows stamped in UTC (the legacy_pos system, format 2026-08-03T10:00:00Z).
+select
+  count(*)                                                  as raw_rows,
+  count(*) filter (where created_at like '%Z')              as ends_in_z,
+  count(*) filter (where source_system = 'legacy_pos')      as utc_rows
+from raw_orders;
+```
+
+```sql
+-- Q12. Delivered night orders per ASSIGNED user since launch, and the lift.
+with per_group as (
+  select e.experiment_group,
+         count(distinct e.customer_id) as assigned_users,
+         count(o.order_id)             as night_orders
+  from stg_experiment e
+  left join int_orders o
+    on o.customer_id = e.customer_id and o.status = 'DELIVERED' and o.is_post_launch and o.is_night
+  group by e.experiment_group
+)
+select
+  experiment_group, assigned_users, night_orders,
+  round(night_orders / assigned_users, 4) as night_orders_per_user,
+  round(100.0 * ((night_orders / assigned_users)
+        / max(case when experiment_group = 'control' then night_orders / assigned_users end) over () - 1), 2) as lift_pct
+from per_group
+order by experiment_group;
+```

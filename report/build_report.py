@@ -144,6 +144,7 @@ v = dict(
     dq_table=table(dq_t), ic_table=table(ic), band_table=table(bt), city_table=table(nc), grp_table=table(grp.round(2)),
     eff_table=table(e_t), bal_table=table(bal_t), wk_table=table(wk_t), het_table=table(het_t), fb_table=table(fb_t),
     fw_table=table(fw), sc_table=table(sc_t), rd_table=table(rd_t), questions=questions,
+    question_sql="\n\n".join(f"```sql\n{f.read_text(encoding='utf-8').strip()}\n```" for f in sorted((ROOT / "sql/04_questions").glob("q*.sql"))),
 )
 
 tmpl = (REP / "template.md").read_text(encoding="utf-8")
