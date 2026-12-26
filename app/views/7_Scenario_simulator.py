@@ -2,9 +2,9 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import streamlit as st
-from lib import setup, q, rs, OUT, CITIES
+from lib import setup, q, rs, OUT, CITIES, table
 
-setup("Scenario simulator: what version of night delivery breaks even?", "🎛️")
+setup("Try a scenario: can night delivery break even?")
 st.caption("Baseline = the experiment's control group (₹25 fee) scaled to all customers. Demand at other fees is "
            "interpolated from the experiment (₹0 fee → +15% night orders over 8 weeks, fading to ~0% by week 8). "
            "Results are for 8 weeks; annual = x 6.5. These are estimates; the assumptions are listed below.")
@@ -64,7 +64,7 @@ with r:
     fig = px.line(curve, x="fee", y="profit", title="8-week night profit vs delivery fee (other settings as chosen)",
                   labels={"fee": "Night delivery fee (₹)", "profit": "Profit (₹)"})
     fig.add_hline(y=0, line_color="grey"); fig.add_vline(x=fee, line_dash="dot")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     rows = []
     for city in cities:
         n = night[(night.city == city) & (night.hour_ist < close)]
@@ -73,8 +73,7 @@ with r:
         sc = store_cost * (close / 4 if basis.startswith("Scales") else 1) * stores_per_city * 56
         rows.append({"city": city, "orders_per_store_night": (n.orders_at_25 * mult).sum() / (stores_per_city * 56),
                      "profit_8wk": contrib - sc})
-    st.dataframe(pd.DataFrame(rows).style.format({"orders_per_store_night": "{:.1f}", "profit_8wk": "₹{:,.0f}"}),
-                 hide_index=True, use_container_width=True)
+    table(pd.DataFrame(rows).style.format({"orders_per_store_night": "{:.1f}", "profit_8wk": "₹{:,.0f}"}))
 
 st.markdown("""
 **Assumptions (be sceptical of these)**

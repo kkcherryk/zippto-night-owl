@@ -1,9 +1,9 @@
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from lib import setup, filters, where, q, rs
+from lib import setup, filters, where, q, rs, table, NIGHT, GOOD, BAD
 
-setup("Unit economics", "💰")
+setup("Money per order")
 f = filters()
 w, p = where(f)
 st.caption("Contribution margin per delivered order = 22% x (GMV - discount - refund) + delivery fee "
@@ -18,18 +18,20 @@ fig = go.Figure(go.Waterfall(
     measure=["relative", "relative", "relative", "relative", "relative", "total"],
     y=[m.goods, m.fee, -m.rider, -m.pack, -m.store, 0],
     text=[f"{v:+.1f}" for v in [m.goods, m.fee, -m.rider, -m.pack, -m.store, m.cm]], textposition="outside",
-    decreasing={"marker": {"color": "#dc2626"}}, increasing={"marker": {"color": "#16a34a"}},
-    totals={"marker": {"color": "#2563eb"}}))
+    decreasing={"marker": {"color": BAD}}, increasing={"marker": {"color": GOOD}},
+    totals={"marker": {"color": NIGHT}}))
 fig.update_layout(title=f"Average order in your filter ({m.n:,.0f} orders, AOV {rs(m.gmv)})", yaxis_title="₹ per order")
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
-st.subheader("Margin per order: hour band x city")
+st.subheader("Margin per order: by time of day and city")
 hc = q(f"""select hour_band, city, avg(contribution_margin) margin_per_order, count(*) orders
            from fct_order_margin where {w} group by all""", p)
 fig = px.density_heatmap(hc, x="city", y="hour_band", z="margin_per_order", histfunc="avg", text_auto=".1f",
-                         color_continuous_scale="RdYlGn", color_continuous_midpoint=0)
+                         color_continuous_scale=["#b5463d", "#3a322d", "#2f7d58"], color_continuous_midpoint=0, labels={"hour_band": "", "city": "", "margin_per_order": "Margin per order (₹)"})
+fig.update_traces(textfont_color="#ffffff")
+fig.update_coloraxes(colorbar_title="₹")
 fig.update_layout(yaxis={"categoryorder": "category descending"})
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
 st.subheader("Night orders by experiment group")
 ng = q(f"""select experiment_group, city, count(*) orders, avg(gmv) aov, avg(delivery_fee) fee,
@@ -37,8 +39,8 @@ ng = q(f"""select experiment_group, city, count(*) orders, avg(gmv) aov, avg(del
            from fct_order_margin where {w} and is_night group by grouping sets ((experiment_group), (experiment_group, city))
            order by 1, 2 nulls first""", p)
 ng["city"] = ng.city.fillna("All cities")
-st.dataframe(ng.style.format({"orders": "{:,.0f}", "aov": "₹{:.0f}", "fee": "₹{:.1f}", "before_store_cost": "₹{:.1f}",
-                              "store_cost": "₹{:.1f}", "margin": "₹{:.1f}"}), hide_index=True, use_container_width=True)
+table(ng.style.format({"orders": "{:,.0f}", "aov": "₹{:.0f}", "fee": "₹{:.1f}", "before_store_cost": "₹{:.1f}",
+                              "store_cost": "₹{:.1f}", "margin": "₹{:.1f}"}))
 st.markdown("""
 **How to read this**
 - A night order earns about **₹46** before the store cost (₹59 when the customer pays the ₹25 fee, ₹34 with free delivery).

@@ -6,10 +6,10 @@ import pandas as pd
 import plotly.io as pio
 import streamlit as st
 
-pio.templates.default = "plotly_white"
-pio.templates["plotly_white"].layout.colorway = ["#1e3a8a", "#94a3b8", "#ea580c", "#16a34a", "#7c3aed", "#dc2626"]
-pio.templates["plotly_white"].layout.font = dict(family="Source Sans Pro, Segoe UI, sans-serif", size=13, color="#0f172a")
 pio.templates["plotly_white"].layout.margin = dict(t=50, l=10, r=10, b=10)
+pio.templates["plotly_white"].layout.colorway = ["#ff8a4c", "#b8aca2", "#7ee2a8", "#e8c27a", "#8fb8d8", "#f0605a"]
+pio.templates.default = "plotly_white"
+NIGHT, DAY, GOOD, BAD = "#ff8a4c", "#b8aca2", "#5fc48f", "#f0605a"  # one meaning per colour, on every page
 
 APP = Path(__file__).parent
 DATA = APP / "data"
@@ -31,32 +31,54 @@ def q(sql: str, params: list | None = None) -> pd.DataFrame:
     return db().execute(sql, params or []).df()
 
 
-def _keep(key: str, default):
-    """Keep a filter's value when the user switches pages."""
-    store = f"_{key}"
-    if store not in st.session_state:
-        st.session_state[store] = default
-    st.session_state[key] = st.session_state[store]
+PERIODS = {"All 16 weeks": (1, 16), "Since night delivery started": (9, 16), "Before night delivery": (1, 8),
+           "Last 4 weeks": (13, 16), "Choose weeks": None}
+BAND_NAMES = dict(zip(BANDS, ["Night", "Morning", "Afternoon", "Evening", "Late"]))
+GROUP_NAMES = {"Everyone": GROUPS, "Pays ₹25": ["control"], "Free": ["free_delivery"]}
+DEFAULTS = {"f_period": "All 16 weeks", "f_weeks": (1, 16), "f_city": [], "f_band": [], "f_group": "Everyone"}
+
+
+def week_name(n: int) -> str:
+    return (pd.Timestamp("2026-08-03") + pd.Timedelta(weeks=n - 1)).strftime("%d %b").lstrip("0")
 
 
 def _save(key: str):
     st.session_state[f"_{key}"] = st.session_state[key]
 
 
+def _clear():
+    for k, v in DEFAULTS.items():
+        st.session_state[f"_{k}"] = v
+
+
 def filters() -> dict:
-    """Global filters in the sidebar: city, hour band, week, experiment group."""
-    st.sidebar.header("Filters")
-    for k, d in [("f_city", CITIES), ("f_band", BANDS), ("f_group", GROUPS), ("f_weeks", (1, 16))]:
-        _keep(k, d)
-    st.sidebar.multiselect("City", CITIES, key="f_city", on_change=_save, args=("f_city",))
-    st.sidebar.multiselect("Hour band (IST)", BANDS, key="f_band", on_change=_save, args=("f_band",))
-    st.sidebar.multiselect("Experiment group", GROUPS, key="f_group", on_change=_save, args=("f_group",))
-    st.sidebar.slider("Week (1 = 3 Aug, 9 = night launch 28 Sep)", 1, 16, key="f_weeks", on_change=_save, args=("f_weeks",))
-    st.sidebar.caption("Margin = contribution after rider, packaging and night store cost. "
-                       "All times IST. Delivered orders only.")
-    f = {k: st.session_state[k] for k in ["f_city", "f_band", "f_group", "f_weeks"]}
-    if not (f["f_city"] and f["f_band"] and f["f_group"]):
-        st.warning("Pick at least one value in every filter.")
+    """Filters in the sidebar: week, time of day, city and experiment group. Choosing nothing means everything."""
+    for k, v in DEFAULTS.items():  # keep the choices when the reader moves to another page
+        st.session_state[k] = st.session_state.setdefault(f"_{k}", v)
+    keep = lambda k: dict(key=k, on_change=_save, args=(k,))
+    with st.session_state.get("_filters_go_here", st.sidebar):
+        st.subheader("Filters")
+        st.selectbox("When", list(PERIODS), **keep("f_period"))
+        weeks = PERIODS.get(st.session_state.f_period)
+        if weeks is None:
+            weeks = st.select_slider("Weeks starting", range(1, 17), format_func=week_name, **keep("f_weeks"))
+        st.pills("City", CITIES, selection_mode="multi", **keep("f_city"))
+        st.pills("Time of day", BANDS, selection_mode="multi", format_func=BAND_NAMES.get, help="India time. Night: 12 to 4 AM. Morning: 4 to 11 AM. "
+                 "Afternoon: 11 AM to 5 PM. Evening: 5 to 10 PM. Late: 10 PM to midnight.", **keep("f_band"))
+        st.segmented_control("Night delivery fee", list(GROUP_NAMES), help="The two groups of the free delivery test. The fee only "
+                             "differs at night.", **keep("f_group"))
+        chosen = {k: st.session_state[k] for k in DEFAULTS}
+        changed = any(chosen[k] != v for k, v in DEFAULTS.items() if k != "f_weeks")
+        st.button("Clear filters", icon=":material/close:", type="tertiary", on_click=_clear, disabled=not changed)
+    group = chosen["f_group"] or "Everyone"
+    f = {"f_city": chosen["f_city"] or CITIES, "f_band": chosen["f_band"] or BANDS, "f_group": GROUP_NAMES[group], "f_weeks": weeks}
+    if changed:  # say in words what the numbers on the page cover
+        parts = [f"weeks of {week_name(weeks[0])} to {week_name(weeks[1])}", ", ".join(f["f_city"]) if chosen["f_city"] else "all cities",
+                 ", ".join(BAND_NAMES[b].lower() for b in f["f_band"]) if chosen["f_band"] else "all day", *([] if group == "Everyone" else ["customers who pay ₹25" if group == "Pays ₹25" else "customers with free delivery"])]
+        st.markdown(":orange-background[:material/filter_alt: Showing " + " · ".join(parts) + "]")
+    w, p = where(f)
+    if not q(f"select count(*) n from fct_order_margin where {w}", p).n[0]:
+        st.warning("No orders match these filters. Night orders only exist from 28 Sep, so try a later period or clear the filters.")
         st.stop()
     return f
 
@@ -97,34 +119,44 @@ def pct(x: float, d: int = 1) -> str:
 
 CSS = """
 <style>
-.block-container {padding-top: 2.2rem; max-width: 1280px;}
-h1 {font-weight: 800; letter-spacing: -0.02em; color: #0f172a;}
-h2, h3 {color: #1e3a8a; letter-spacing: -0.01em;}
-[data-testid="stMetric"] {background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px;
-  padding: 14px 18px; box-shadow: 0 1px 2px rgba(15,23,42,.04);}
-[data-testid="stMetricValue"] {font-weight: 750; color: #0f172a; white-space: normal;}
-[data-testid="stMetricLabel"] p {color: #475569; font-weight: 600; text-transform: uppercase; font-size: .72rem;
-  letter-spacing: .04em;}
-[data-testid="stSidebar"] {background: #0f172a;}
-[data-testid="stSidebar"] * {color: #e2e8f0 !important;}
-[data-testid="stSidebar"] [data-baseweb="tag"] {background: #1e3a8a !important;}
-[data-testid="stSidebar"] [data-baseweb="select"] > div {background: #1e293b !important; border-color: #334155 !important;}
-.zn-hero {background: linear-gradient(120deg, #0f172a 0%, #1e3a8a 60%, #4338ca 100%); color: #fff;
-  border-radius: 18px; padding: 22px 26px; margin: 4px 0 18px;}
-.zn-hero b {color: #fde68a;}
-.zn-hero .zn-kicker {text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; opacity: .75;}
-.zn-hero .zn-big {font-size: 1.35rem; font-weight: 750; margin: 4px 0 6px; line-height: 1.35;}
+.block-container {padding-top: 3.2rem; max-width: 1280px;}
+h1 {font-weight: 800; font-size: clamp(1.7rem, 3vw, 2.3rem) !important; letter-spacing: -0.02em;}
+[data-testid="stMetric"] {border-radius: 14px;}
+[data-testid="stMetricValue"] {font-weight: 700; white-space: normal;}
+.zn-hero {background: radial-gradient(120% 160% at 92% 0%, #7a3d1e 0%, #3a261c 38%, #0f0d0c 78%); border: 1px solid #443a34;
+  border-radius: 18px; padding: 28px 30px; margin: 4px 0 18px;}
+.zn-hero b {color: #ff8a4c;}
+.zn-hero .zn-big {font-family: Archivo, sans-serif; font-size: clamp(1.3rem, 2.4vw, 1.9rem); font-weight: 800; margin: 0 0 10px; line-height: 1.25; max-width: 30ch;}
+.zn-hero .zn-small {color: #d9cec5; max-width: 70ch;}
+/* The menu stays open on computers. On phones it still needs its close button. */
+@media (min-width: 768px) {[data-testid="stSidebarCollapseButton"] {display: none;}}
 </style>
 """
 
 
-def setup(title: str, icon: str = "🌙"):
-    st.set_page_config(page_title=f"{title} · Zippto Night Owl", page_icon=icon, layout="wide")
+def setup(title: str):
+    st.set_page_config(page_title=f"{title} · Zippto Night Owl", page_icon=":material/dark_mode:", layout="wide")
     st.markdown(CSS, unsafe_allow_html=True)
-    st.sidebar.markdown("### 🌙 Zippto Night Owl")
     st.title(title)
 
 
-def hero(kicker: str, big: str, small: str = ""):
-    st.markdown(f'<div class="zn-hero"><div class="zn-kicker">{kicker}</div><div class="zn-big">{big}</div>'
-                f'<div>{small}</div></div>', unsafe_allow_html=True)
+def hero(big: str, small: str = ""):
+    st.markdown(f'<div class="zn-hero"><div class="zn-big">{big}</div><div class="zn-small">{small}</div></div>', unsafe_allow_html=True)
+
+
+WORDS = {"aov": "Average order", "gmv": "GMV", "cm": "Margin", "p": "p-value", "on_time": "On time", "id": "ID", "ist": "(IST)", "sql": "SQL",
+         "diff": "Difference", "rel_lift": "Lift", "ci_low": "Low (95%)", "ci_high": "High (95%)", "cuped_ci_low": "Adjusted low",
+         "cuped_ci_high": "Adjusted high", "holdout_mape": "Error on last 14 days", "profit_8wk": "Profit, 8 weeks"}
+
+
+def pretty(name: str) -> str:
+    if name in WORDS:
+        return WORDS[name]
+    text = " ".join(WORDS.get(w, w) if w in ("gmv", "id", "ist") else w for w in str(name).split("_"))
+    return text[:1].upper() + text[1:]
+
+
+def table(data):
+    """A table with readable column names instead of database ones."""
+    cols = (data.data if hasattr(data, "data") else data).columns
+    st.dataframe(data, hide_index=True, width="stretch", column_config={c: st.column_config.Column(pretty(c)) for c in cols})

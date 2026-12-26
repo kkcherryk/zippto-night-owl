@@ -1,10 +1,24 @@
+# Same charcoal, orange and fonts as the website (web/style.css)
 [theme]
-base = "light"
-primaryColor = "#1e3a8a"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f1f5f9"
-textColor = "#0f172a"
-font = "sans serif"
+base = "dark"
+primaryColor = "#ff8a4c"
+backgroundColor = "#1b1715"
+secondaryBackgroundColor = "#2a2320"
+textColor = "#f6f2ee"
+linkColor = "#ffb08a"
+grayColor = "#d8a585"
+borderColor = "#443a34"
+dataframeBorderColor = "#3a312c"
+dataframeHeaderBackgroundColor = "#2a2320"
+showWidgetBorder = true
+baseRadius = "10px"
+font = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap"
+headingFont = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&display=swap"
+chartCategoricalColors = ["#ff8a4c", "#b8aca2", "#7ee2a8", "#e8c27a", "#8fb8d8", "#f0605a"]
+
+[theme.sidebar]
+backgroundColor = "#0f0d0c"
+secondaryBackgroundColor = "#241e1b"
 
 [server]
 headless = true
