@@ -8,4 +8,4 @@ export const firebaseConfig = {
 };
 
 // Public dashboard address, must open without a login.
-export const dashboardUrl = "https://zippto-nightowl-kkcherryk.streamlit.app";
+export const dashboardUrl = "https://zippto-nightowl-kkcherryk.streamlit.app/dashboard";

@@ -119,6 +119,7 @@ def pct(x: float, d: int = 1) -> str:
 
 CSS = """
 <style>
+.stApp { caret-color: transparent; } .stApp :is(input, textarea) { caret-color: #ff8a4c; }  /* no blinking cursor on plain text */
 .block-container {padding-top: 3.2rem; max-width: 1280px;}
 h1 {font-weight: 800; font-size: clamp(1.7rem, 3vw, 2.3rem) !important; letter-spacing: -0.02em;}
 [data-testid="stMetric"] {border-radius: 14px;}

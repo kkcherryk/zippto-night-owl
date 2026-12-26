@@ -8,8 +8,8 @@ nights in Gurugram and Hyderabad, and keep Bengaluru and Mumbai at ₹25 for one
 
 | | |
 |---|---|
-| 📊 Live dashboard | [zippto-nightowl-kkcherryk.streamlit.app](https://zippto-nightowl-kkcherryk.streamlit.app) |
-| 🌙 Website | [kkcherryk.github.io/zippto-night-owl](https://kkcherryk.github.io/zippto-night-owl/) |
+| 📊 Live dashboard | [zippto-nightowl-kkcherryk.streamlit.app/dashboard](https://zippto-nightowl-kkcherryk.streamlit.app/dashboard) |
+| 🌙 Website | [zippto-nightowl-kkcherryk.streamlit.app](https://zippto-nightowl-kkcherryk.streamlit.app) |
 | 📄 Report (with CFO memo) | [`report/report.pdf`](report/report.pdf) · [`report/report.md`](report/report.md) |
 | 🧾 CFO memo only | [`report/cfo_memo.md`](report/cfo_memo.md) |
 

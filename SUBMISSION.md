@@ -10,7 +10,7 @@ Draft. Rewrite it in your own words:
 ## Still to do (needs you)
 1. ~~The 12 business questions~~: answered 26 Dec, in the report and `outputs/questions_answers.md`.
 2. ~~GitHub~~: public repo kkcherryk/zippto-night-owl.
-3. ~~Streamlit~~: live at https://zippto-nightowl-kkcherryk.streamlit.app.
+3. ~~Streamlit~~: website at https://zippto-nightowl-kkcherryk.streamlit.app, dashboard at https://zippto-nightowl-kkcherryk.streamlit.app/dashboard.
 4. ~~Links~~: in the report, README and website.
 5. **Rewrite `AI_LOG.md` and report section 7 in your own words.**
 6. Optional: Google Doc copy of the report.

@@ -2,7 +2,7 @@
 
 **India AI Open · Round 2 · Data Analyst (Gen AI) · Build**
 Data: {raw_rows} raw order rows, 3 Aug – 22 Nov 2026 (16 weeks). Night = 00:00–04:00 IST, launched 28 Sep in 4 cities.
-Live dashboard: [zippto-nightowl-kkcherryk.streamlit.app](https://zippto-nightowl-kkcherryk.streamlit.app) · Repository: [kkcherryk/zippto-night-owl](https://github.com/kkcherryk/zippto-night-owl) · Rebuild everything: `python build.py && python analysis/run_all.py`
+Live dashboard: [zippto-nightowl-kkcherryk.streamlit.app/dashboard](https://zippto-nightowl-kkcherryk.streamlit.app/dashboard) · Repository: [kkcherryk/zippto-night-owl](https://github.com/kkcherryk/zippto-night-owl) · Rebuild everything: `python build.py && python analysis/run_all.py`
 
 <!-- MEMO START -->
 

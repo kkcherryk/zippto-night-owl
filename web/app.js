@@ -15,6 +15,16 @@ const local = ["localhost", "127.0.0.1"].includes(location.hostname);
 const dash = dashboardUrl || (local ? "http://localhost:8501" : "");
 document.querySelectorAll("[data-dashboard]").forEach((a) => { if (dash) a.href = dash; else a.hidden = true; });
 
+// Inside the Streamlit app the page sits in a frame, so the button asks the app to switch pages.
+if (new URLSearchParams(location.search).has("streamlitUrl")) {
+  const tell = (type, more) => parent.postMessage({ isStreamlitMessage: true, type: `streamlit:${type}`, ...more }, "*");
+  tell("componentReady", { apiVersion: 1 });
+  document.querySelectorAll("[data-dashboard]").forEach((a) => a.addEventListener("click", (e) => {
+    if (e.ctrlKey || e.metaKey) return; // opening in a new tab works as usual
+    e.preventDefault(); tell("setComponentValue", { value: Date.now(), dataType: "json" });
+  }));
+}
+
 function say(text, bad = false) {
   const el = $("#message");
   el.textContent = text; el.classList.toggle("bad", bad);

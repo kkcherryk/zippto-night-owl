@@ -139,9 +139,12 @@ console.log(JSON.stringify({ hits, first, sent, delivered, longest, jump }));
     assert got["longest"] < 25 and got["jump"] < 0.2
 
 
-def test_website_and_dashboard_link_to_each_other():
-    assert "https://kkcherryk.github.io/zippto-night-owl/" in (ROOT / "app/Home.py").read_text(encoding="utf-8")
-    assert 'dashboardUrl = "https://zippto-nightowl-kkcherryk.streamlit.app"' in (ROOT / "web/config.js").read_text(encoding="utf-8")
+def test_website_and_dashboard_are_one_app():
+    home, page = ((ROOT / f).read_text(encoding="utf-8") for f in ("app/Home.py", "app/views/website.py"))
+    frame = (ROOT / "app/website_frame.py").read_text(encoding="utf-8")
+    assert 'st.Page("views/website.py"' in home and "default=True" in home and 'url_path="dashboard"' in home
+    assert 'parents[1] / "web"' in frame and 'st.switch_page("views/0_Overview.py")' in page
+    assert 'dashboardUrl = "https://zippto-nightowl-kkcherryk.streamlit.app/dashboard"' in (ROOT / "web/config.js").read_text(encoding="utf-8")
 
 
 def test_trees_are_instanced_with_cut_out_leaves():
