@@ -11,7 +11,7 @@ Live dashboard: [zippto-nightowl-kkcherryk.streamlit.app](https://zippto-nightow
 **To:** CFO · **Re:** Should Zippto keep late-night delivery? · **Data:** 8 weeks since launch, 42,000 customers
 
 **Decision: don't scale night delivery and don't kill it everywhere. End free delivery now, close nights in Gurugram
-and Hyderabad, and keep Bengaluru and Mumbai at a ₹25 fee for one more 8-week test.**
+and Hyderabad, and keep Bengaluru and Mumbai at a ₹25 fee for one more 12-week test.**
 
 **Evidence**
 
@@ -297,8 +297,8 @@ difference-in-differences inside the control group gives -0.062 day orders per c
 present. So we use the experiment instead:
 - Free delivery randomly pushed some customers into more night orders, so its effect on **day** orders is causal:
   **+0.033** day orders per customer (CUPED 95% CI -0.009 to +0.082, p = 0.112). Not significant.
-- **Instrumental-variable estimate:** each extra night order brought 0.34 extra day orders (95% CI -0.24 to +1.10),
-  worth ₹32 of day margin (CI −₹23 to ₹104).
+- **Instrumental-variable estimate:** each extra night order brought 0.34 extra day orders (95% CI -0.28 to +0.95),
+  worth ₹32 of day margin (CI −₹26 to ₹90).
 - The point estimate is positive but the interval includes zero. A habit benefit can't be ruled out, but it isn't shown
   either, and it would need to be at the top of that range to pay for the night loss.
 
@@ -370,7 +370,8 @@ hidden. Without an API key it runs in demo mode with preset questions.
    didn't move, so the estimate was meaningless (CI −106 to +82). It was replaced by the effect on night *orders*, which
    the experiment did move.
 
-**Where AI wasn't used:** choosing the primary metric and the final recommendation.
+**AI also proposed the primary metric and drafted the recommendation.** The metric was named in the written plan on 21 Dec,
+before any results were calculated.
 
 ## Appendix: the 12 queries
 

@@ -3,7 +3,7 @@
 **To:** CFO · **Re:** Should Zippto keep late-night delivery? · **Data:** 8 weeks since launch, 42,000 customers
 
 **Decision: don't scale night delivery and don't kill it everywhere. End free delivery now, close nights in Gurugram
-and Hyderabad, and keep Bengaluru and Mumbai at a ₹25 fee for one more 8-week test.**
+and Hyderabad, and keep Bengaluru and Mumbai at a ₹25 fee for one more 12-week test.**
 
 **Evidence**
 

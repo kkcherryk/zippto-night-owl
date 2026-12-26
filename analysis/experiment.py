@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 from common import con, OUT, CHARTS, save_metrics, welch, bootstrap_ci, two_prop, cuped
 
 c = con()
-up = c.sql("from fct_user_period").df()
+up = c.sql("from fct_user_period order by customer_id").df()
 pre = up[~up.is_post_launch].set_index("customer_id")
 post = up[up.is_post_launch].set_index("customer_id")
 pre = pre.loc[post.index]
@@ -71,7 +71,7 @@ add("Total contribution per user, before store cost (Rs)  [PRIMARY]", post.contr
 
 # order-level metrics (conditional on ordering at night -> selection caveat)
 o = c.sql("""select experiment_group, gmv, contribution_pre_store, on_time, was_refunded
-             from fct_order_margin where is_night""").df()
+             from fct_order_margin where is_night order by order_id""").df()
 ot, oc = o[o.experiment_group == "free_delivery"], o[o.experiment_group == "control"]
 r = welch(ot.gmv.values, oc.gmv.values); r["metric"] = "Night AOV (Rs, per order)"; rows.append(r)
 r = two_prop(int(ot.on_time.sum()), len(ot), int(oc.on_time.sum()), len(oc)); r["metric"] = "Guardrail: night on-time %"; rows.append(r)
