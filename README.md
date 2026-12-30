@@ -2,6 +2,8 @@
 
 India AI Open · Round 2 · Data Analyst (Gen AI) · Build
 
+![SQL](https://img.shields.io/badge/SQL-0D1117?style=flat-square&logo=duckdb&logoColor=22D3EE) ![DuckDB](https://img.shields.io/badge/DuckDB-0D1117?style=flat-square&logo=duckdb&logoColor=22D3EE) ![pandas](https://img.shields.io/badge/pandas-0D1117?style=flat-square&logo=pandas&logoColor=22D3EE) ![statsmodels](https://img.shields.io/badge/statsmodels-0D1117?style=flat-square&logo=python&logoColor=22D3EE) ![Streamlit](https://img.shields.io/badge/Streamlit-0D1117?style=flat-square&logo=streamlit&logoColor=22D3EE) ![Plotly](https://img.shields.io/badge/Plotly-0D1117?style=flat-square&logo=plotly&logoColor=22D3EE) [![CI](https://github.com/kkcherryk/zippto-night-owl/actions/workflows/ci.yml/badge.svg)](https://github.com/kkcherryk/zippto-night-owl/actions/workflows/ci.yml)
+
 **Answer in one line:** night delivery loses about **₹24 per order** once the ₹2,300-a-night store is paid for. Free
 delivery adds orders but loses money, and its boost fades to zero by week 8. **Recommendation:** end free delivery, close
 nights in Gurugram and Hyderabad, and keep Bengaluru and Mumbai at ₹25 for one more test.
